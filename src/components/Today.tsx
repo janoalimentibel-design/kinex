@@ -1,4 +1,4 @@
-import { TRAVEL_DAYS, TRAVEL_RULE, TRAVEL_TITLE, travelPrescription } from '../logic/routineTravel';
+import { TRAVEL_RULE, travelDayFor, travelPrescription } from '../logic/routineTravel';
 import { RETIRED_EXERCISES } from '../data/gym';
 import ActivityLog from './ActivityLog';
 import { NOV16_DAYS, NOV16_ID, nov16Prescription } from '../logic/routineNov16';
@@ -53,8 +53,7 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
   useEffect(() => setOpenEx({}), [curDate]);
 
   const list = buildExerciseList(session, allEx, data.sessions);
-  const travelDay = session.programTitle?.startsWith(TRAVEL_TITLE)
-    ? TRAVEL_DAYS.find(day => day.date === curDate) : undefined;
+  const travelDay = travelDayFor(session);
   const gymId = travelDay?.gym;
   const checked = new Set(completedIds(session));
   const done = list.filter((x) => checked.has(x.id)).length;
@@ -123,7 +122,7 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
       {travelDay && (
         <div className="notice">
           <b>{travelDay.label}</b>
-          <p>{travelDay.gym ? TRAVEL_RULE : 'Hacé este bloque solo si te recuperaste bien. Usá una tensión cómoda y dejá al menos 4 repeticiones en reserva.'}</p>
+          <p>{TRAVEL_RULE}</p>
           {gymId && !list.some(entry => entry.id === gymId) && (
             <button className="btn btn-soft" disabled={session.saved}
               onClick={() => ctx.editExercise({ type: 'add', id: gymId })}>
@@ -264,9 +263,7 @@ function ExerciseCard({ ctx, entry, open, toggleOpen, toggleDone }: {
   const e = allEx[entry.id];
   if (!e) return <div className="ex"><div className="ex-head"><div className="nm">{session.exerciseLog?.find((item) => item.id === entry.id)?.name ?? entry.id}</div></div><button className="btn btn-danger" onClick={() => ctx.editExercise({ type: 'remove', id: entry.id })}>Quitar del día</button></div>;
   const done = completedIds(session).includes(entry.id);
-  const prescription = session.programTitle?.startsWith(TRAVEL_TITLE)
-    ? travelPrescription(session.date, entry.id)
-    : ctx.data.plan.routineRevision === NOV16_ID ? nov16Prescription(session.date, entry.id) : undefined;
+  const prescription = travelPrescription(session, entry.id) ?? (ctx.data.plan.routineRevision === NOV16_ID ? nov16Prescription(session.date, entry.id) : undefined);
   const load = e.modes.includes('peso') && e.modes.includes('sinpeso') ? 'mixto' : e.modes.includes('peso') ? 'con peso' : 'sin peso';
   const times = workTimes(prescription?.reps ?? e.reps);
 

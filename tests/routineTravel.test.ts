@@ -5,7 +5,7 @@ import { createDefaultPlan, emptyTrainingProfile } from '../src/db/schema';
 import { createSession, buildExerciseList } from '../src/logic/session';
 import { editExercise } from '../src/logic/exerciseEdits';
 import { applyPublishedRoutine } from '../src/logic/publishedRoutine';
-import { TRAVEL_DAYS, TRAVEL_START, travelPrescription } from '../src/logic/routineTravel';
+import { TRAVEL_DAYS, TRAVEL_START, rollTravelSessions, travelDayFor, travelPrescription } from '../src/logic/routineTravel';
 
 function fixture(): AppData {
   return { sessions: {}, custom: {}, plan: createDefaultPlan(), profile: emptyTrainingProfile() };
@@ -24,16 +24,52 @@ test('explicit loading schedules bands and allows one persistent gym addition pe
     const gym = editExercise(base, addition, CATALOG, loaded.sessions);
     expect(gym.programTitle).toEqual(base.programTitle);
     expect(buildExerciseList(gym, CATALOG, loaded.sessions).map(entry => entry.id)).toEqual([...day.ids, day.gym]);
-    expect(travelPrescription(day.date, day.gym)?.sets).toBe('2');
+    expect(travelPrescription(gym, day.gym)?.sets).toBe('2');
     expect(editExercise(gym, addition, CATALOG, loaded.sessions)).toBe(gym);
   }
 });
 
-test('loading skips earlier days and preserves an unfinished session with personal selections', () => {
+test('late loading keeps all five sessions and preserves personal selections', () => {
   const before = fixture();
   const session = { ...createSession('2026-12-04'), selectedExercises: ['bird_dog'] };
   before.sessions[session.date] = session;
   const loaded = applyPublishedRoutine(before, '2026-12-02', true);
   expect(loaded.sessions[TRAVEL_START]).toBeUndefined();
   expect(loaded.sessions[session.date]).toBe(session);
+  expect(Object.values(loaded.sessions).filter(travelDayFor)).toHaveLength(5);
+});
+
+test('missed sessions move in order around recorded dates, with exercises and prescriptions', () => {
+  const loaded = applyPublishedRoutine(fixture(), '2026-11-28', true);
+  const first = loaded.sessions[TRAVEL_START];
+  const firstWithGym = editExercise(first, { type: 'add', id: 'chest_supported_db_row' }, CATALOG, loaded.sessions);
+  loaded.sessions[TRAVEL_START] = firstWithGym;
+  const recorded = { ...loaded.sessions['2026-12-04'], saved: true };
+  loaded.sessions[recorded.date] = recorded;
+
+  const shifted = rollTravelSessions(loaded, '2026-12-03');
+  expect(shifted.sessions[TRAVEL_START]).toBeUndefined();
+  expect(shifted.sessions['2026-12-03']).toEqual({ ...firstWithGym, date: '2026-12-03' });
+  expect(travelPrescription(shifted.sessions['2026-12-03'], 'band_row')?.sets).toBe('3');
+  expect(shifted.sessions['2026-12-04']).toBe(recorded);
+  expect(travelDayFor(shifted.sessions['2026-12-05'])).toBe(TRAVEL_DAYS[1]);
+  expect(travelDayFor(shifted.sessions['2026-12-06'])).toBe(TRAVEL_DAYS[2]);
+  expect(travelDayFor(shifted.sessions['2026-12-07'])).toBe(TRAVEL_DAYS[4]);
+  expect(rollTravelSessions(shifted, '2026-12-03')).toBe(shifted);
+});
+
+test('upgrades an installed previous week while preserving a started session', () => {
+  const before = fixture();
+  before.plan.routineRevision = '2026-11-30-bandas-r1';
+  const previous = (date: string, title: string) => ({
+    ...createSession(date), programTitle: `Viaje · Semana con bandas · ${title}`, selectedExercises: ['band_row'],
+  });
+  const started = { ...previous(TRAVEL_START, 'Lunes · Remo, pecho y core'), completed: { band_row: true } };
+  before.sessions[started.date] = started;
+  before.sessions['2026-12-02'] = previous('2026-12-02', 'Miércoles · Piernas, hombros y core');
+
+  const upgraded = applyPublishedRoutine(before, '2026-12-01');
+  expect(upgraded.sessions[started.date]).toBe(started);
+  expect(upgraded.sessions['2026-12-02']).toBeUndefined();
+  expect(Object.values(upgraded.sessions).filter(travelDayFor)).toHaveLength(4);
 });

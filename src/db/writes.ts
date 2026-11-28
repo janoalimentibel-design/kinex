@@ -12,6 +12,8 @@ export async function persistChanges(db: KinexDB, before: AppData, after: AppDat
       }
       await db.sessions.put(session);
     }
+    const removedDates = Object.keys(before.sessions).filter(date => !after.sessions[date]);
+    if (removedDates.length) await db.sessions.bulkDelete(removedDates);
     if (after.profile !== before.profile) {
       if (after.profile) await db.kv.put({ key: 'profile', value: after.profile });
       else await db.kv.delete('profile');

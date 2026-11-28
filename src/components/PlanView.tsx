@@ -1,4 +1,4 @@
-import { TRAVEL_DAYS, TRAVEL_ID, TRAVEL_RULE } from '../logic/routineTravel';
+import { TRAVEL_DAYS, TRAVEL_ID, TRAVEL_RULE, TRAVEL_TITLE } from '../logic/routineTravel';
 import { GYM_EQUIPMENT } from '../data/gym';
 import { useState } from 'react';
 // Vista Plan — port de renderPlan/copyWeeklySummary de A2.8.
@@ -32,7 +32,7 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
   const suggestion = nextSessionSuggestion(ctx.curDate, data.sessions, plan);
   const scheduledSessions = Object.values(data.sessions)
     .filter((session) => plan.routineRevision === TRAVEL_ID
-      ? TRAVEL_DAYS.some(day => day.date === session.date)
+      ? session.programTitle?.startsWith(TRAVEL_TITLE)
       : plan.routineRevision === NOV16_ID && plan.week === '16–22 nov'
       ? NOV16_DAYS.some(day => day.date === session.date)
       : plan.routineRevision === NOV9_ID && plan.week === '9–15 nov'
@@ -145,8 +145,8 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
       {isoDate(new Date()) >= '2026-11-28' && isoDate(new Date()) <= '2026-12-06' && (
         <div className="suggestion-card">
           <h3>Viaje con bandas · 30 nov – 6 dic</h3>
-          <p>Tres sesiones de 30–35 minutos. El domingo es suave y opcional.</p>
-          <ul>{TRAVEL_DAYS.map(day => <li key={day.date}>{day.label}</li>)}</ul>
+          <p>Cinco sesiones de 30–35 minutos. Si se te pasa un día, las pendientes se corren en orden.</p>
+          {plan.routineRevision !== TRAVEL_ID && <ul>{TRAVEL_DAYS.map(day => <li key={day.date}>{new Date(day.date + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long" })} · {day.label}</li>)}</ul>}
           <p>{TRAVEL_RULE}</p>
           <button className="btn btn-primary" disabled={loadingRoutine} onClick={() => void loadReviewed()}>
             {loadingRoutine ? 'Guardando rutina…' : plan.routineRevision === TRAVEL_ID ? 'Abrir próxima sesión de viaje' : 'Cargar semana con bandas'}

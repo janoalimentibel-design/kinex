@@ -1,4 +1,4 @@
-import { TRAVEL_DAYS, TRAVEL_ID } from '../logic/routineTravel';
+import { TRAVEL_TITLE, TRAVEL_ID } from '../logic/routineTravel';
 import BottomSheet from './BottomSheet';
 import { IconNavigation } from './icons';
 import { usePrivateSync } from '../sync/usePrivateSync';
@@ -166,7 +166,7 @@ export default function App() {
         const today = isoDate(new Date());
         const updated = rebalancePending(applyPublishedRoutine(current, today, true), today);
         replacedPlan = updated.plan !== current.plan;
-        const dates = updated.plan.routineRevision === TRAVEL_ID ? TRAVEL_DAYS.map(day => day.date) : updated.plan.routineRevision === NOV16_ID ? NOV16_DAYS.map(day => day.date) : updated.plan.routineRevision === NOV9_ID ? NOV9_DAYS.map(day => day.date) : updated.plan.routineRevision === NOV2_ID ? NOV2_DAYS.map(day => day.date) : updated.plan.routineRevision === OCT26_ID ? OCT26_DAYS.map(day => day.date) : Object.keys(updated.sessions).sort();
+        const dates = updated.plan.routineRevision === TRAVEL_ID ? Object.values(updated.sessions).filter(session => session.programTitle?.startsWith(TRAVEL_TITLE)).map(session => session.date).sort() : updated.plan.routineRevision === NOV16_ID ? NOV16_DAYS.map(day => day.date) : updated.plan.routineRevision === NOV9_ID ? NOV9_DAYS.map(day => day.date) : updated.plan.routineRevision === NOV2_ID ? NOV2_DAYS.map(day => day.date) : updated.plan.routineRevision === OCT26_ID ? OCT26_DAYS.map(day => day.date) : Object.keys(updated.sessions).sort();
         openDate = dates.find(date => date >= today && updated.sessions[date] && !hasActivity(updated.sessions[date]) &&
           buildExerciseList(updated.sessions[date], { ...CATALOG, ...updated.custom }, updated.sessions).length > 0)
           ?? dates.find(date => date >= today && updated.sessions[date]) ?? dates.filter(date => updated.sessions[date]).at(-1);
@@ -228,7 +228,7 @@ export default function App() {
           <div className="streak">
             <div className="n">{savedCount}</div>
             <div className="l">sesiones</div>
-            <div className="version">v3.61</div>
+            <div className="version">v3.62</div>
           </div>
         </div>
       </div>
