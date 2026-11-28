@@ -1,3 +1,4 @@
+import { applyTravelRoutine } from './routineTravel';
 import { GROUPS } from '../data/exercises';
 import type { AppData } from '../db/bootstrap';
 import type { GroupId, Session } from '../db/schema';
@@ -29,6 +30,8 @@ export const WEEK_ROUTINE: { date: string; groups: GroupId[]; ids: string[] }[] 
 /** One-time, additive delivery. Never import/replace the user's database. */
 export function applyPublishedRoutine(data: AppData, today: string, force = false): AppData {
   data = removeRequestedRoutineExercises(data, today);
+  const travel = applyTravelRoutine(data, today, force);
+  if (travel !== data) return travel;
   const november16 = applyNov16Routine(data, today, force);
   if (november16 !== data || data.plan.routineRevision?.startsWith('2026-11-16-')) return november16;
   data = refreshPendingCorePreferences(data, today);

@@ -1,3 +1,4 @@
+import { TRAVEL_DAYS, TRAVEL_ID, TRAVEL_RULE } from '../logic/routineTravel';
 import { GYM_EQUIPMENT } from '../data/gym';
 import { useState } from 'react';
 // Vista Plan — port de renderPlan/copyWeeklySummary de A2.8.
@@ -30,7 +31,9 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
   const sessions = Object.values(data.sessions).filter(hasActivity);
   const suggestion = nextSessionSuggestion(ctx.curDate, data.sessions, plan);
   const scheduledSessions = Object.values(data.sessions)
-    .filter((session) => plan.routineRevision === NOV16_ID && plan.week === '16–22 nov'
+    .filter((session) => plan.routineRevision === TRAVEL_ID
+      ? TRAVEL_DAYS.some(day => day.date === session.date)
+      : plan.routineRevision === NOV16_ID && plan.week === '16–22 nov'
       ? NOV16_DAYS.some(day => day.date === session.date)
       : plan.routineRevision === NOV9_ID && plan.week === '9–15 nov'
       ? NOV9_DAYS.some(day => day.date === session.date)
@@ -139,6 +142,18 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
   return (
     <div className="plan">
       <Tracking ctx={ctx} />
+      {isoDate(new Date()) >= '2026-11-28' && isoDate(new Date()) <= '2026-12-06' && (
+        <div className="suggestion-card">
+          <h3>Viaje con bandas · 30 nov – 6 dic</h3>
+          <p>Tres sesiones de 30–35 minutos. El domingo es suave y opcional.</p>
+          <ul>{TRAVEL_DAYS.map(day => <li key={day.date}>{day.label}</li>)}</ul>
+          <p>{TRAVEL_RULE}</p>
+          <button className="btn btn-primary" disabled={loadingRoutine} onClick={() => void loadReviewed()}>
+            {loadingRoutine ? 'Guardando rutina…' : plan.routineRevision === TRAVEL_ID ? 'Abrir próxima sesión de viaje' : 'Cargar semana con bandas'}
+          </button>
+          {routineError && <p role="alert">{routineError}</p>}
+        </div>
+      )}
       <RecoveryWeek revision={plan.routineRevision} loading={loadingRoutine} error={routineError} onLoad={() => void loadReviewed()} />
       <details className="wkcard"><summary>Equipo de tu gimnasio</summary><p>{GYM_EQUIPMENT.join(' · ')}</p><p>La selección automática usa este equipo. Las máquinas no confirmadas siguen disponibles para elegir manualmente. El banco abdominal y la banca declinada tienen condiciones explicadas en sus fichas.</p></details>
       <div className="sectionhead">

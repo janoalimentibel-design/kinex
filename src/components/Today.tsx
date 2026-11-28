@@ -1,3 +1,4 @@
+import { TRAVEL_DAYS, TRAVEL_RULE, TRAVEL_TITLE, travelPrescription } from '../logic/routineTravel';
 import { RETIRED_EXERCISES } from '../data/gym';
 import ActivityLog from './ActivityLog';
 import { NOV16_DAYS, NOV16_ID, nov16Prescription } from '../logic/routineNov16';
@@ -52,6 +53,9 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
   useEffect(() => setOpenEx({}), [curDate]);
 
   const list = buildExerciseList(session, allEx, data.sessions);
+  const travelDay = session.programTitle?.startsWith(TRAVEL_TITLE)
+    ? TRAVEL_DAYS.find(day => day.date === curDate) : undefined;
+  const gymId = travelDay?.gym;
   const checked = new Set(completedIds(session));
   const done = list.filter((x) => checked.has(x.id)).length;
   const pct = list.length ? Math.round((done / list.length) * 100) : 0;
@@ -116,6 +120,18 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
       )}
 
       {curDate < today && !data.sessions[curDate] && <div className="notice">No hay un registro guardado para este día en este dispositivo. Los ejercicios de abajo son una sugerencia, no un entrenamiento realizado.</div>}
+      {travelDay && (
+        <div className="notice">
+          <b>{travelDay.label}</b>
+          <p>{travelDay.gym ? TRAVEL_RULE : 'Hacé este bloque solo si te recuperaste bien. Usá una tensión cómoda y dejá al menos 4 repeticiones en reserva.'}</p>
+          {gymId && !list.some(entry => entry.id === gymId) && (
+            <button className="btn btn-soft" disabled={session.saved}
+              onClick={() => ctx.editExercise({ type: 'add', id: gymId })}>
+              Tengo gimnasio · sumar {allEx[gymId]?.name}
+            </button>
+          )}
+        </div>
+      )}
       {data.plan.routineRevision === NOV16_ID && NOV16_DAYS.some(day => day.date === curDate) && (
         <div className="notice" data-testid="recovery-day">
           <b>Semana de descarga activa.</b> {NOV16_DAYS.find(day => day.date === curDate)?.walkingText}
@@ -248,9 +264,11 @@ function ExerciseCard({ ctx, entry, open, toggleOpen, toggleDone }: {
   const e = allEx[entry.id];
   if (!e) return <div className="ex"><div className="ex-head"><div className="nm">{session.exerciseLog?.find((item) => item.id === entry.id)?.name ?? entry.id}</div></div><button className="btn btn-danger" onClick={() => ctx.editExercise({ type: 'remove', id: entry.id })}>Quitar del día</button></div>;
   const done = completedIds(session).includes(entry.id);
-  const prescription = ctx.data.plan.routineRevision === NOV16_ID ? nov16Prescription(session.date, entry.id) : undefined;
+  const prescription = session.programTitle?.startsWith(TRAVEL_TITLE)
+    ? travelPrescription(session.date, entry.id)
+    : ctx.data.plan.routineRevision === NOV16_ID ? nov16Prescription(session.date, entry.id) : undefined;
   const load = e.modes.includes('peso') && e.modes.includes('sinpeso') ? 'mixto' : e.modes.includes('peso') ? 'con peso' : 'sin peso';
-  const times = workTimes(e.reps);
+  const times = workTimes(prescription?.reps ?? e.reps);
 
   const remove = () => ctx.editExercise({ type: 'remove', id: entry.id });
   const origId = entry.id;
@@ -276,7 +294,7 @@ function ExerciseCard({ ctx, entry, open, toggleOpen, toggleDone }: {
         <IconCaret />
       </div>
       <div className="ex-body">
-        {prescription && <p className="notice">{prescription.instruction}</p>}
+        {prescription?.instruction && <p className="notice">{prescription.instruction}</p>}
         <div className={`phases ${isHoldImage(entry.id) ? 'hold-phases' : imageLabels(entry.id).length === 2 ? 'two-phases' : ''}`}>
           {imageLabels(entry.id).map((p) => <PhaseBlock key={p} id={entry.id} exercise={e} label={p} />)}
         </div>

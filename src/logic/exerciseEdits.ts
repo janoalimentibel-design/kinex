@@ -1,3 +1,4 @@
+import { TRAVEL_TITLE } from './routineTravel';
 import type { Session } from '../db/schema';
 import { activityLog, completedIds } from './activity';
 import { buildExerciseList, type ExerciseMap } from './session';
@@ -40,6 +41,6 @@ export function editExercise(session: Session, edit: ExerciseEdit, all: Exercise
   return {
     ...session, replacements, selectedExercises: [...new Set(selected)], completed, exerciseLog: log, setLogs,
     manuallyEdited: edit.type === 'toggle' ? session.manuallyEdited : true,
-    programTitle: edit.type === 'toggle' ? session.programTitle : undefined,
+    programTitle: edit.type === 'toggle' || session.programTitle?.startsWith(TRAVEL_TITLE) ? session.programTitle : undefined,
   };
 }
