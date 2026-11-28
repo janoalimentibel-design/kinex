@@ -97,3 +97,41 @@ test('new band exercises update intact sessions on their actual dates while pres
   expect(updated.sessions[startedBack.date]).toBe(startedBack);
   expect(applyPublishedRoutine(updated, '2026-11-28')).toBe(updated);
 });
+
+function generatedMachineDay(date: string) {
+  return {
+    ...createSession(date), groups: ['pierna', 'core'] as const,
+    programTitle: 'Próxima semana · Piernas + Core',
+    programmed: ['leg_ext', 'dead_bug'],
+  };
+}
+
+test('an untouched auto-generated machine draft cannot block loading travel bands', () => {
+  const before = fixture();
+  const date = '2026-12-01';
+  const draft = generatedMachineDay(date);
+  before.sessions[date] = { ...draft, groups: [...draft.groups] };
+  const loaded = applyPublishedRoutine(before, '2026-11-28', true);
+  expect(loaded.sessions[date].selectedExercises).toContain('seated_band_leg_curl');
+  expect(loaded.sessions[date].selectedExercises).not.toContain('leg_ext');
+});
+
+test('recovers a displaced travel block but respects started automatic sessions', () => {
+  const before = applyPublishedRoutine(fixture(), '2026-11-28', true);
+  const tuesday = '2026-12-01';
+  const wednesday = '2026-12-02';
+  before.sessions[wednesday] = { ...before.sessions[tuesday], date: wednesday };
+  const auto = generatedMachineDay(tuesday);
+  const draft = { ...auto, groups: [...auto.groups] };
+  before.sessions[tuesday] = draft;
+  const repaired = applyPublishedRoutine(before, '2026-11-28');
+  expect(repaired.sessions[tuesday].selectedExercises).toContain('seated_band_leg_curl');
+  expect(repaired.sessions[wednesday]).toBeUndefined();
+  expect(applyPublishedRoutine(repaired, '2026-11-28')).toBe(repaired);
+
+  const started = { ...draft, setLogs: { leg_ext: [{ reps: 10, load: 15, rpe: null, done: false }] } };
+  before.sessions[tuesday] = started;
+  const preserved = applyPublishedRoutine(before, '2026-11-28');
+  expect(preserved.sessions[tuesday]).toBe(started);
+  expect(preserved.sessions[wednesday].selectedExercises).toContain('seated_band_leg_curl');
+});

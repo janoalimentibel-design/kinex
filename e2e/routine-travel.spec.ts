@@ -90,3 +90,23 @@ test('both new band exercises appear in the scheduled week and have full catalog
     await expect(shots).toHaveCount(0);
   }
 });
+
+test('loading travel bands replaces an untouched Tuesday created by the automatic planner', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-28T12:00:00') });
+  await page.goto('/');
+  const plan = page.locator('.nav button', { hasText: 'Plan' });
+  const tuesday = page.locator('.routine-session', { hasText: '2026-12-01' });
+  await plan.click();
+  await page.getByRole('button', { name: 'Organizar próxima semana' }).click();
+  await tuesday.click();
+  await expect(page.getByText('Borrador automático.', { exact: true })).toBeVisible();
+
+  await plan.click();
+  await page.getByRole('button', { name: 'Cargar semana con bandas' }).click();
+  await expect(page.getByRole('button', { name: /Tengo gimnasio/ })).toBeVisible();
+  await plan.click();
+  await expect(page.getByText('Sesiones de viaje cargadas', { exact: true })).toBeVisible();
+  await tuesday.click();
+  await expect(page.locator('#view-today').getByText('Curl de isquios sentado con banda', { exact: true })).toBeVisible();
+  await expect(page.locator('#view-today').getByText('Extensión de cuádriceps en máquina', { exact: true })).toHaveCount(0);
+});

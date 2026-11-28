@@ -119,6 +119,9 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
       )}
 
       {curDate < today && !data.sessions[curDate] && <div className="notice">No hay un registro guardado para este día en este dispositivo. Los ejercicios de abajo son una sugerencia, no un entrenamiento realizado.</div>}
+      {!travelDay && session.programTitle?.startsWith('Próxima semana · ') && (
+        <div className="notice"><b>Borrador automático.</b> {session.programTitle}</div>
+      )}
       {travelDay && (
         <div className="notice">
           <b>{travelDay.label}</b>

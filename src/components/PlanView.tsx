@@ -145,7 +145,7 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
       {isoDate(new Date()) >= '2026-11-28' && isoDate(new Date()) <= '2026-12-06' && (
         <div className="suggestion-card">
           <h3>Viaje con bandas · 30 nov – 6 dic</h3>
-          <p>Cinco sesiones de 30–35 minutos. Si se te pasa un día, las pendientes se corren en orden.</p>
+          <p>Cinco sesiones de 30–35 minutos. Si se te pasa un día, las pendientes se corren en orden. Los días editados o con registros se conservan; si ocupan una fecha, el bloque de viaje pasa al próximo día libre.</p>
           {plan.routineRevision !== TRAVEL_ID && <ul>{TRAVEL_DAYS.map(day => <li key={day.date}>{new Date(day.date + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long" })} · {day.label}</li>)}</ul>}
           <p>{TRAVEL_RULE}</p>
           <button className="btn btn-primary" disabled={loadingRoutine} onClick={() => void loadReviewed()}>
@@ -261,10 +261,11 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
             <button className="btn btn-primary" onClick={applySuggestion}>Aplicar a este día</button>
             <button className="btn btn-soft" onClick={loadNextWeek}>Organizar próxima semana</button>
           </div>
+          <p>Organizar próxima semana arma cuatro borradores automáticos a partir del lunes siguiente a la fecha seleccionada. Usa el historial para elegir y rotar ejercicios. Para la rutina con bandas, usá la tarjeta Viaje con bandas.</p>
         </div>
         {scheduledSessions.length > 0 && (
           <div className="festival-routine">
-            <div className="t">{plan.routineRevision === ROUTINE_ID || plan.routineRevision === OCT26_ID || plan.routineRevision === NOV2_ID || plan.routineRevision === NOV9_ID ? 'Sesiones programadas' : 'Próxima semana cargada'}</div>
+            <div className="t">{plan.routineRevision === TRAVEL_ID ? 'Sesiones de viaje cargadas' : plan.routineRevision === ROUTINE_ID || plan.routineRevision === OCT26_ID || plan.routineRevision === NOV2_ID || plan.routineRevision === NOV9_ID ? 'Sesiones programadas' : 'Próxima semana cargada'}</div>
             <p>Abrí cada día para ver los ejercicios. Los días realizados se conservan, aunque difieran de la propuesta nueva.</p>
             {scheduledSessions.map((session) => (
               <button key={session.date} className="routine-session" onClick={() => { ctx.setCurDate(session.date); ctx.setView('today'); }}>

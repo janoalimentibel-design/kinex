@@ -1,6 +1,7 @@
 import type { AppData } from '../db/bootstrap';
 import type { GroupId, Session } from '../db/schema';
 import { hasActivity } from './activity';
+import { isUntouchedAutomaticDraft } from './pendingCorePreferences';
 import { createSession, isoDate } from './session';
 
 const PREVIOUS_TRAVEL_ID = '2026-11-30-bandas-r1';
@@ -64,7 +65,7 @@ function hasSessionRecord(session: Session) {
 function occupied(session: Session) {
   return hasSessionRecord(session) || session.manuallyEdited || session.selectedExercises !== undefined ||
     Boolean(session.exerciseLog?.length || Object.keys(session.replacements).length || session.extras.length ||
-      (session.programmed?.length && session.planner?.source !== 'adaptive'));
+      (session.programmed?.length && session.planner?.source !== 'adaptive' && !isUntouchedAutomaticDraft(session)));
 }
 
 const previousTitles = [
@@ -96,10 +97,13 @@ function updateFiveDayTravel(data: AppData) {
 
 export function applyTravelRoutine(data: AppData, today: string, force = false): AppData {
   const revision = data.plan.routineRevision ?? '';
-  if (revision === FIVE_DAY_TRAVEL_ID) return updateFiveDayTravel(data);
+  if (revision === FIVE_DAY_TRAVEL_ID) {
+    return reconcileTravelDrafts(updateFiveDayTravel(data), today);
+  }
+  if (revision === TRAVEL_ID) return reconcileTravelDrafts(data, today);
   const upgrading = revision === PREVIOUS_TRAVEL_ID;
   if ((!force && !upgrading) || today < '2026-11-28' || today > '2026-12-06' ||
-      revision === TRAVEL_ID || (/^\d{4}-\d{2}-\d{2}/.test(revision) && revision.slice(0, 10) > TRAVEL_START)) return data;
+      (/^\d{4}-\d{2}-\d{2}/.test(revision) && revision.slice(0, 10) > TRAVEL_START)) return data;
 
   const sessions = { ...data.sessions };
   const retained = new Set<number>();
@@ -139,6 +143,33 @@ function nextDate(date: string) {
   const day = new Date(`${date}T12:00:00`);
   day.setDate(day.getDate() + 1);
   return isoDate(day);
+}
+
+/** Recover travel slots blocked by untouched automatic plans on an installed week. */
+function reconcileTravelDrafts(data: AppData, today: string): AppData {
+  const hasDraftConflict = TRAVEL_DAYS.some(day => {
+    const session = data.sessions[day.date];
+    return day.date >= today && session && isUntouchedAutomaticDraft(session);
+  });
+  if (!hasDraftConflict) return data;
+
+  const pending = Object.values(data.sessions).flatMap(session => {
+    const day = travelDayFor(session);
+    return day && session.date >= today && !session.manuallyEdited && !hasSessionRecord(session)
+      ? [{ session, target: day.date }] : [];
+  }).sort((a, b) => a.target.localeCompare(b.target));
+  const sessions = { ...data.sessions };
+  for (const { session } of pending) delete sessions[session.date];
+  let date = today;
+  let changed = false;
+  for (const { session, target } of pending) {
+    if (date < target) date = target;
+    while (sessions[date] && occupied(sessions[date])) date = nextDate(date);
+    if (date !== session.date) changed = true;
+    sessions[date] = date === session.date ? session : { ...session, date };
+    date = nextDate(date);
+  }
+  return changed ? { ...data, sessions } : data;
 }
 
 /** Move only unstarted travel sessions, keeping their order and exercise choices. */

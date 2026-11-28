@@ -5,7 +5,7 @@ import { hasActivity } from './activity';
 import { automaticCoreExercise } from './coreSelection';
 import { buildExerciseList } from './session';
 
-function isUntouchedAutomaticDraft(session: Session): boolean {
+export function isUntouchedAutomaticDraft(session: Session): boolean {
   const generatedTitle = `Próxima semana · ${session.groups.map(group => GROUPS[group].label).join(' + ')}`;
   const knownSource = session.programTitle === generatedTitle ||
     (session.planner?.source === 'adaptive' && session.programTitle === 'Próxima semana · Ajustada a la actividad registrada');
