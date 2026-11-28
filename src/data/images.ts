@@ -14,6 +14,32 @@ export interface ExerciseImages {
 }
 
 export const REAL_IMAGES: Record<string, ExerciseImages> = {
+  seated_band_leg_curl: {
+    thumb: './assets/exercises/seated-band-leg-curl-v363/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/seated-band-leg-curl-v363/inicio.webp',
+      Medio: './assets/exercises/seated-band-leg-curl-v363/medio.webp',
+      Final: './assets/exercises/seated-band-leg-curl-v363/final.webp',
+    },
+    instructions: {
+      Inicio: 'Empezá con el talón adelantado y el otro pie firme.',
+      Medio: 'Doblá la rodilla manteniendo el muslo quieto.',
+      Final: 'Llevá el talón debajo del asiento y volvé despacio.',
+    },
+  },
+  supine_band_pullover: {
+    thumb: './assets/exercises/supine-band-pullover-v363/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/supine-band-pullover-v363/inicio.webp',
+      Medio: './assets/exercises/supine-band-pullover-v363/medio.webp',
+      Final: './assets/exercises/supine-band-pullover-v363/final.webp',
+    },
+    instructions: {
+      Inicio: 'Acostate con el anclaje bajo detrás de la cabeza.',
+      Medio: 'Pasá las manos por encima del pecho con los codos apenas flexionados.',
+      Final: 'Llevá las manos hacia los muslos sin arquear la espalda.',
+    },
+  },
   concentration_curl: {
     thumb: './assets/exercises/concentration-curl-v354/thumb.webp',
     phases: {

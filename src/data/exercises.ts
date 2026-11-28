@@ -34,6 +34,31 @@ export const DIAS = ["DOM","LUN","MAR","MIÉ","JUE","VIE","SÁB"];
 export const MES = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
 
 export const CATALOG: Record<string, CatalogExercise> = {
+  seated_band_leg_curl: {
+    id: 'seated_band_leg_curl', name: 'Curl de isquios sentado con banda', group: 'pierna',
+    modes: ['peso'], level: 'Inicial', sets: '2', reps: '10–15 c/lado', rest: '60s',
+    tags: ['banda', 'isquios', 'anclaje bajo'],
+    cues: [
+      'Sentate en un asiento firme frente a un anclaje bajo. Sujetá la banda alrededor de un tobillo, por encima de la zapatilla, y apoyá el otro pie.',
+      'Con el muslo apoyado y la rodilla un poco flexionada, llevá el talón debajo de la silla sin mover el muslo.',
+      'Volvé despacio hasta el inicio. Ajustá la distancia para que la banda conserve algo de tensión al volver.',
+    ],
+    errors: ['Flexionar la cadera para mover el muslo', 'Hacer rebotar la banda', 'Usar un asiento o un anclaje que se desplace'],
+    notes: 'Trabaja los isquios al doblar la rodilla. Empezá con una banda liviana y un recorrido cómodo.',
+  },
+  supine_band_pullover: {
+    id: 'supine_band_pullover', name: 'Pullover acostado con banda', group: 'espalda',
+    modes: ['peso'], level: 'Inicial', sets: '2', reps: '10–15', rest: '60s',
+    tags: ['banda', 'dorsal', 'anclaje bajo'],
+    cues: [
+      'Anclá una banda larga cerca del piso. Acostate boca arriba con el anclaje detrás de la cabeza, rodillas dobladas y pies apoyados.',
+      'Agarrá el extremo libre con ambas manos. Con los codos apenas flexionados, llevá los brazos desde detrás de la cabeza hacia los muslos.',
+      'Volvé lento hasta donde puedas mantener las costillas quietas y los hombros cómodos.',
+    ],
+    errors: ['Arquear la espalda para ganar recorrido', 'Doblar y estirar los codos durante el tirón', 'Soltar la tensión de golpe'],
+    notes: 'Trabaja la extensión del hombro con el torso apoyado. Usá el remo habitual si el anclaje queda alto o no permite una línea cómoda de tracción.',
+  },
+
   "wall_sit": {"id":"wall_sit","name":"Wall Sit","group":"pierna","modes":["sinpeso"],"level":"Inicial","sets":"3","reps":"30–45s","rest":"60s","tags":["rodilla","cuádriceps","isométrico"],"cues":["Espalda completa contra la pared","Rodillas alineadas con tobillos","Bajá solo hasta donde toleres","Core activo"],"errors":["Colapsar rodillas hacia dentro","Elevar talones","Arquear zona lumbar"],"notes":"Cuádriceps y tolerancia de rodilla sin impacto."},
   "step_bajo": {"id":"step_bajo","name":"Step-Up bajo","group":"pierna","modes":["sinpeso"],"level":"Inicial","sets":"3","reps":"8–12 c/lado","rest":"60s","tags":["rodilla","glúteo","control"],"cues":["Todo el pie apoyado","Subí empujando con la pierna del step","Rodilla alineada con el pie","Bajá con control"],"errors":["Impulsarte con la pierna de atrás","Apoyar solo la punta","Inclinar demasiado el torso"],"notes":"Base unilateral segura para rodilla y glúteo."},
   "step_medio": {"id":"step_medio","name":"Step-Up medio","group":"pierna","modes":["sinpeso","peso"],"level":"Progresivo","sets":"3","reps":"8–10 c/lado","rest":"75s","tags":["rodilla","glúteo","progresión"],"cues":["Todo el pie sobre el cajón","Empujá con la pierna de arriba, sin impulso","Rodilla apuntando al pie en todo el recorrido","Bajá lento y con control"],"errors":["Impulsarte con la pierna de abajo","Dejar caer la rodilla hacia dentro","Bajar de golpe"],"notes":"Progresión del step bajo."},

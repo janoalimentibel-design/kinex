@@ -4,17 +4,18 @@ import { hasActivity } from './activity';
 import { createSession, isoDate } from './session';
 
 const PREVIOUS_TRAVEL_ID = '2026-11-30-bandas-r1';
-export const TRAVEL_ID = '2026-11-30-bandas-r2';
+const FIVE_DAY_TRAVEL_ID = '2026-11-30-bandas-r2';
+export const TRAVEL_ID = '2026-11-30-bandas-r3';
 export const TRAVEL_START = '2026-11-30';
 export const TRAVEL_DAYS = [
   { date: TRAVEL_START, label: 'Remo, pecho y core', groups: ['espalda', 'pecho'],
     ids: ['band_row', 'band_press', 'curl_band', 'pallof', 'pull_apart_back'], gym: 'chest_supported_db_row' },
   { date: '2026-12-01', label: 'Piernas y core', groups: ['pierna', 'core'],
-    ids: ['sit_to_stand', 'glute_bridge', 'standing_calf_raise', 'tke', 'dead_bug'], gym: 'leg_press_incline' },
+    ids: ['sit_to_stand', 'glute_bridge', 'standing_calf_raise', 'seated_band_leg_curl', 'dead_bug'], gym: 'leg_press_incline' },
   { date: '2026-12-03', label: 'Pecho, hombros y tríceps', groups: ['pecho', 'hombro'],
     ids: ['band_press', 'band_sh_press', 'incline_pushup', 'lat_raise_band', 'pressdown_band'], gym: 'dumbbell_floor_press' },
   { date: '2026-12-04', label: 'Espalda y bíceps', groups: ['espalda', 'bicep'],
-    ids: ['supine_row_band', 'hammer_band', 'face_pull', 'pull_apart_back', 'alt_curl_band'], gym: 'cable_low_row' },
+    ids: ['supine_row_band', 'hammer_band', 'face_pull', 'supine_band_pullover', 'alt_curl_band'], gym: 'cable_low_row' },
   { date: '2026-12-06', label: 'Piernas y estabilidad', groups: ['pierna', 'core'],
     ids: ['lunge_back_assist', 'glute_bridge', 'standing_calf_raise', 'pallof', 'bird_dog'], gym: 'lying_leg_curl' },
 ] satisfies { date: string; label: string; groups: GroupId[]; ids: string[]; gym: string }[];
@@ -35,7 +36,7 @@ export function travelPrescription(session: Session, id: string) {
   if (!day || (!day.ids.includes(id) && day.gym !== id)) return undefined;
   const main = day.ids.slice(0, 2).includes(id);
   const reps: Record<string, string> = {
-    pallof: '8–10 c/lado', dead_bug: '6–8 c/lado', bird_dog: '6–8 c/lado',
+    seated_band_leg_curl: '10–15 c/lado', pallof: '8–10 c/lado', dead_bug: '6–8 c/lado', bird_dog: '6–8 c/lado',
     standing_calf_raise: '12–15', sit_to_stand: '8–12', incline_pushup: '8–12',
     pull_apart_back: '12–15', face_pull: '12–15', lat_raise_band: '12–15',
   };
@@ -43,6 +44,8 @@ export function travelPrescription(session: Session, id: string) {
     glute_bridge: 'Si tenés una minibanda, ponela por encima de las rodillas y mantené una presión suave hacia afuera durante el puente. Terminá con las costillas quietas y sin arquear la espalda.',
     sit_to_stand: 'Usá una silla firme. Ajustá la altura y el recorrido a lo que tolere la rodilla. Bajá en 2–3 segundos.',
     lunge_back_assist: 'Sujetate de un apoyo fijo y usá un paso y recorrido cómodos. Si la rodilla molesta, cambiá por sentarte y levantarte de una silla firme.',
+    seated_band_leg_curl: 'Si el anclaje bajo queda firme, hacé 2 series por pierna. Conservá el muslo apoyado y la pelvis quieta.',
+    supine_band_pullover: 'Probá con tensión moderada y un recorrido cómodo del hombro. Si el anclaje queda alto o el movimiento molesta, podés hacer el remo con banda habitual.',
     leg_press_incline: 'Empezá liviano, con un recorrido cómodo y la pelvis apoyada.',
   };
   return {
@@ -70,8 +73,30 @@ const previousTitles = [
 ].map(travelTitle);
 const previousIndices = [0, 1, 3, 4];
 
+const exerciseUpdates: Record<string, { previous: string; replacement: string }> = {
+  'Piernas y core': { previous: 'tke', replacement: 'seated_band_leg_curl' },
+  'Espalda y bíceps': { previous: 'pull_apart_back', replacement: 'supine_band_pullover' },
+};
+
+function updateFiveDayTravel(data: AppData) {
+  const sessions = { ...data.sessions };
+  for (const session of Object.values(sessions)) {
+    const day = travelDayFor(session);
+    const update = day && exerciseUpdates[day.label];
+    if (!day || !update || hasSessionRecord(session) || session.manuallyEdited ||
+        session.programmed?.length || session.exerciseLog?.length ||
+        session.extras.length || Object.keys(session.replacements).length) continue;
+    const previousIds = day.ids.map(id => id === update.replacement ? update.previous : id);
+    if (session.selectedExercises?.length !== previousIds.length ||
+        !previousIds.every((id, index) => session.selectedExercises?.[index] === id)) continue;
+    sessions[session.date] = { ...session, selectedExercises: [...day.ids] };
+  }
+  return { ...data, sessions, plan: { ...data.plan, routineRevision: TRAVEL_ID } };
+}
+
 export function applyTravelRoutine(data: AppData, today: string, force = false): AppData {
   const revision = data.plan.routineRevision ?? '';
+  if (revision === FIVE_DAY_TRAVEL_ID) return updateFiveDayTravel(data);
   const upgrading = revision === PREVIOUS_TRAVEL_ID;
   if ((!force && !upgrading) || today < '2026-11-28' || today > '2026-12-06' ||
       revision === TRAVEL_ID || (/^\d{4}-\d{2}-\d{2}/.test(revision) && revision.slice(0, 10) > TRAVEL_START)) return data;

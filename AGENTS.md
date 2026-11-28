@@ -56,6 +56,32 @@ permanentes ni tres personas disponibles fuera de una ejecución activa.
   siguen trabajando después de finalizar el turno; el trabajo posterior requiere
   un mecanismo de continuación explícito y autorizado.
 
+## Actualizaciones de la rutina semanal
+
+Aplicar este criterio cada vez que el usuario pida actualizar la semana. Revisar
+primero la rutina vigente, el catálogo y el historial privado más reciente al
+que haya acceso. Usar sesiones realizadas, series, repeticiones, carga, esfuerzo
+y sensaciones según estén registrados. Si faltan datos o una escala es ambigua,
+indicarlo y usar los datos confirmados. No publicar datos privados.
+
+- Determinar qué capacidad o musculatura se quiere mantener o desarrollar y
+  qué equipo, tiempo y cantidad de sesiones están confirmados.
+- Revisar por grupo muscular los patrones de movimiento, la región que recibe
+  esfuerzo, el ángulo, el recorrido y dónde ofrece más resistencia cada opción.
+  Evitar repeticiones redundantes y detectar patrones sin estímulo suficiente.
+- Comparar la exigencia real de las alternativas según resistencia, estabilidad,
+  rango tolerado, qué limita la serie y posibilidad de ajustar la dificultad.
+  Programar series principales con un objetivo de esfuerzo y complementos de
+  control con otro. Las bandas también sirven para trabajo exigente.
+- Comprobar qué estímulo queda cubierto si se hacen cuatro de cinco sesiones,
+  cómo se recuperan los grupos si se corren los días y qué entra en el tiempo.
+- Si falta un movimiento que cubra un hueco real, crear una ficha nueva en el
+  catálogo y programarla en lugar de un ejercicio redundante. Explicar qué
+  hueco cubre, dónde va y qué sustituye. Distinguir en la entrega cada alta
+  del catálogo de una ficha existente que solo se incorporó a la semana.
+- Mantener el orden de sesiones pendientes, registros y decisiones manuales.
+  Para cada publicación, comprobar la carga normal de la semana en la app.
+
 ## Fuentes y datos
 
 1. Pedido actual y correcciones explícitas del usuario.

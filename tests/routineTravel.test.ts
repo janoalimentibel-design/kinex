@@ -73,3 +73,27 @@ test('upgrades an installed previous week while preserving a started session', (
   expect(upgraded.sessions['2026-12-02']).toBeUndefined();
   expect(Object.values(upgraded.sessions).filter(travelDayFor)).toHaveLength(4);
 });
+
+test('new band exercises update intact sessions on their actual dates while preserving work in progress', () => {
+  const before = applyPublishedRoutine(fixture(), '2026-11-28', true);
+  before.plan.routineRevision = '2026-11-30-bandas-r2';
+  const legs = before.sessions['2026-12-01'];
+  const back = before.sessions['2026-12-04'];
+  const shiftedLegs = {
+    ...legs, date: '2026-12-02',
+    selectedExercises: legs.selectedExercises?.map(id => id === 'seated_band_leg_curl' ? 'tke' : id),
+  };
+  const startedBack = {
+    ...back, selectedExercises: back.selectedExercises?.map(id => id === 'supine_band_pullover' ? 'pull_apart_back' : id),
+    setLogs: { supine_row_band: [{ reps: 12, load: null, rpe: null, done: false }] },
+  };
+  delete before.sessions[legs.date];
+  before.sessions[shiftedLegs.date] = shiftedLegs;
+  before.sessions[startedBack.date] = startedBack;
+
+  const updated = applyPublishedRoutine(before, '2026-11-28');
+  expect(updated.sessions[shiftedLegs.date].selectedExercises).toContain('seated_band_leg_curl');
+  expect(updated.sessions[shiftedLegs.date].selectedExercises).not.toContain('tke');
+  expect(updated.sessions[startedBack.date]).toBe(startedBack);
+  expect(applyPublishedRoutine(updated, '2026-11-28')).toBe(updated);
+});

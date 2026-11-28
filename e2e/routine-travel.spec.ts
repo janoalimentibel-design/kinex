@@ -59,3 +59,34 @@ test('a missed day rolls forward once and survives reload', async ({ page }) => 
   });
   expect(travelDates).toEqual(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-06']);
 });
+
+test('both new band exercises appear in the scheduled week and have full catalog galleries', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-28T12:00:00') });
+  await page.goto('/');
+  const plan = page.locator('.nav button', { hasText: 'Plan' });
+  await plan.click();
+  await page.getByRole('button', { name: 'Cargar semana con bandas' }).click();
+  await expect(page.getByRole('button', { name: /Tengo gimnasio/ })).toBeVisible();
+
+  const exercises = [
+    ['2026-12-01', 'Curl de isquios sentado con banda'],
+    ['2026-12-04', 'Pullover acostado con banda'],
+  ];
+  for (const [date, name] of exercises) {
+    await plan.click();
+    await page.locator('.routine-session', { hasText: date }).click();
+    await expect(page.locator('#view-today').getByText(name, { exact: true })).toBeVisible();
+  }
+  await page.locator('.nav button', { hasText: 'Biblioteca' }).click();
+  for (const [, name] of exercises) {
+    await page.locator('.search').fill(name);
+    const card = page.locator('.libcard', { hasText: name });
+    await expect(card).toHaveCount(1);
+    await card.click();
+    const shots = page.locator('.lib-gallery .shot img');
+    await expect(shots).toHaveCount(3);
+    await expect.poll(() => shots.evaluateAll(images => images.every(image => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(shots).toHaveCount(0);
+  }
+});
