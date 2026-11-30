@@ -116,13 +116,14 @@ test('Today opens the Monday bands block and switches to a kettlebell only on de
   await page.goto('/');
   const today = page.locator('#view-today');
   await today.getByRole('button', { name: 'Abrir bloque con bandas' }).click();
-  await expect(today.getByText('Viaje con bandas · Remo, pecho y core', { exact: true })).toBeVisible();
+  await expect(today.getByText('Viaje con bandas · Espalda y pecho', { exact: true })).toBeVisible();
   const band = today.getByText('Remo con banda', { exact: true });
   const kettlebell = today.getByText('Remo con pesa rusa a una mano y apoyo', { exact: true });
   const dumbbell = today.getByText('Remo con mancuernas y pecho apoyado', { exact: true });
   await expect(band).toBeVisible();
   await expect(kettlebell).toHaveCount(0);
   await expect(dumbbell).toHaveCount(0);
+  await expect(today.locator('.gn')).toHaveText(['Espalda', 'Pecho']);
 
   await today.getByRole('button', { name: /Cambiar a pesa rusa/ }).click();
   await expect(kettlebell).toBeVisible();

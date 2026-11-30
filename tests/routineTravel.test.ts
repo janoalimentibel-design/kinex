@@ -164,3 +164,22 @@ test('the kettlebell is an opt-in swap and takes the planned sets of the base ex
     expect(travelPrescription(changed, home.kettlebell)?.sets).toBe('3');
   }
 });
+
+test('the loaded Monday becomes a back and chest block without changing a recorded day', () => {
+  const before = applyPublishedRoutine(fixture(), TRAVEL_START, true);
+  const previous = {
+    ...before.sessions[TRAVEL_START],
+    programTitle: 'Viaje · Semana con bandas · Remo, pecho y core',
+    selectedExercises: ['supported_kettlebell_row', 'band_press', 'curl_band', 'pallof', 'pull_apart_back'],
+    manuallyEdited: true,
+  };
+  before.sessions[TRAVEL_START] = previous;
+  before.plan.routineRevision = '2026-11-30-bandas-r3';
+  const updated = applyPublishedRoutine(before, TRAVEL_START);
+  expect(updated.sessions[TRAVEL_START].selectedExercises).toEqual([
+    'supported_kettlebell_row', 'band_press', 'pull_apart_back', 'incline_pushup',
+  ]);
+  const recorded = { ...previous, completed: { curl_band: true } };
+  before.sessions[TRAVEL_START] = recorded;
+  expect(applyPublishedRoutine(before, TRAVEL_START).sessions[TRAVEL_START]).toBe(recorded);
+});

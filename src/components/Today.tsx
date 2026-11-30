@@ -1,4 +1,4 @@
-import { TRAVEL_RULE, canRestoreBandBase, isTravelWeek, travelDayFor, travelPrescription } from '../logic/routineTravel';
+import { TRAVEL_RULE, TRAVEL_TITLE, canRestoreBandBase, isTravelWeek, travelDayFor, travelPrescription } from '../logic/routineTravel';
 import { RETIRED_EXERCISES } from '../data/gym';
 import ActivityLog from './ActivityLog';
 import { NOV16_DAYS, NOV16_ID, nov16Prescription } from '../logic/routineNov16';
@@ -144,7 +144,7 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
       )}
       {travelDay && (
         <div className="notice">
-          <b>Viaje con bandas · {travelDay.label}</b>
+          <b>Viaje con bandas · {session.programTitle?.slice(TRAVEL_TITLE.length + 3) ?? travelDay.label}</b>
           <p>{TRAVEL_RULE}</p>
           {curDate === today && canRestoreBandBase(session) && (
             <button className="btn btn-soft" disabled={loadingTravel} onClick={() => void loadTravelToday()}>

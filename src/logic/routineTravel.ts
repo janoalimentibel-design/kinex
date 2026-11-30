@@ -6,17 +6,21 @@ import { createSession, isoDate } from './session';
 
 const PREVIOUS_TRAVEL_ID = '2026-11-30-bandas-r1';
 const FIVE_DAY_TRAVEL_ID = '2026-11-30-bandas-r2';
-export const TRAVEL_ID = '2026-11-30-bandas-r3';
+const TWO_NEW_BANDS_TRAVEL_ID = '2026-11-30-bandas-r3';
+export const TRAVEL_ID = '2026-11-30-bandas-r4';
 export const TRAVEL_START = '2026-11-30';
 export const TRAVEL_END = '2026-12-06';
 
 export function isTravelWeek(date: string) {
   return date >= TRAVEL_START && date <= TRAVEL_END;
 }
+const MONDAY_TRAVEL = {
+  date: TRAVEL_START, label: 'Espalda y pecho', groups: ['espalda', 'pecho'] satisfies GroupId[],
+  ids: ['band_row', 'band_press', 'pull_apart_back', 'incline_pushup'], gym: 'chest_supported_db_row',
+  home: { base: 'band_row', kettlebell: 'supported_kettlebell_row' },
+};
 export const TRAVEL_DAYS = [
-  { date: TRAVEL_START, label: 'Remo, pecho y core', groups: ['espalda', 'pecho'],
-    ids: ['band_row', 'band_press', 'curl_band', 'pallof', 'pull_apart_back'], gym: 'chest_supported_db_row',
-    home: { base: 'band_row', kettlebell: 'supported_kettlebell_row' } },
+  MONDAY_TRAVEL,
   { date: '2026-12-01', label: 'Piernas y core', groups: ['pierna', 'core'],
     ids: ['sit_to_stand', 'glute_bridge', 'standing_calf_raise', 'seated_band_leg_curl', 'dead_bug'], gym: 'leg_press_incline',
     home: { base: 'sit_to_stand', kettlebell: 'kettlebell_sit_to_stand' } },
@@ -32,6 +36,7 @@ export const TRAVEL_TITLE = 'Viaje · Semana con bandas';
 export const TRAVEL_RULE = 'Hacé 4–5 minutos de entrada en calor y una serie fácil para probar. En los ejercicios de tres series, terminá cada serie con 2–3 repeticiones en reserva si el movimiento se siente bien. En los otros dejá 3–4. Si aumenta el dolor durante la sesión o quedás peor al día siguiente, bajá la tensión o el recorrido y omití el ejercicio si sigue molestando. Usá un anclaje firme y una banda en buen estado.';
 
 export function travelDayFor(session: Session) {
+  if (session.programTitle === travelTitle('Remo, pecho y core')) return MONDAY_TRAVEL;
   return TRAVEL_DAYS.find(day => session.programTitle === travelTitle(day.label));
 }
 
@@ -114,11 +119,32 @@ function updateFiveDayTravel(data: AppData) {
   return { ...data, sessions, plan: { ...data.plan, routineRevision: TRAVEL_ID } };
 }
 
+function updateMondayTravel(data: AppData) {
+  const monday = MONDAY_TRAVEL;
+  const sessions = { ...data.sessions };
+  for (const session of Object.values(sessions)) {
+    if (session.programTitle !== travelTitle('Remo, pecho y core') || hasSessionRecord(session)) continue;
+    const ids = session.selectedExercises ?? [];
+    const row = ids.includes(monday.home.kettlebell) ? monday.home.kettlebell : monday.home.base;
+    const hadGym = ids.includes(monday.gym);
+    const previous = [row, 'band_press', 'curl_band', 'pallof', 'pull_apart_back', ...(hadGym ? [monday.gym] : [])];
+    if (ids.length !== previous.length || !previous.every((id, index) => ids[index] === id)) continue;
+    const selectedExercises = monday.ids.map(id => id === monday.home.base ? row : id);
+    if (hadGym) selectedExercises.push(monday.gym);
+    sessions[session.date] = {
+      ...session, selectedExercises, programTitle: travelTitle(monday.label),
+      exerciseLog: session.exerciseLog?.filter(entry => selectedExercises.includes(entry.id)),
+    };
+  }
+  return { ...data, sessions, plan: { ...data.plan, routineRevision: TRAVEL_ID } };
+}
+
 export function applyTravelRoutine(data: AppData, today: string, force = false): AppData {
   const revision = data.plan.routineRevision ?? '';
   if (revision === FIVE_DAY_TRAVEL_ID) {
-    return reconcileTravelDrafts(updateFiveDayTravel(data), today);
+    return reconcileTravelDrafts(updateMondayTravel(updateFiveDayTravel(data)), today);
   }
+  if (revision === TWO_NEW_BANDS_TRAVEL_ID) return reconcileTravelDrafts(updateMondayTravel(data), today);
   if (revision === TRAVEL_ID) return reconcileTravelDrafts(data, today);
   const upgrading = revision === PREVIOUS_TRAVEL_ID;
   if ((!force && !upgrading) || today < '2026-11-28' || today > TRAVEL_END ||
