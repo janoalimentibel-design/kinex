@@ -33,7 +33,7 @@ export interface Ctx {
   saveActivityData(date: string, patch: import('../logic/aerobic').ActivityData, expectedSignature: string): Promise<void>;
   restoreSession(session: Session, customExercises?: CustomExercise[]): Promise<void>;
   putSessions(sessions: Session[]): void;
-  loadReviewedRoutine(): Promise<void>;
+  loadReviewedRoutine(preferToday?: boolean): Promise<void>;
   putProfile(profile: TrainingProfile): Promise<void>;
   putPlan(plan: Partial<Plan>): void;
   putCustom(exercise: CustomExercise): void;

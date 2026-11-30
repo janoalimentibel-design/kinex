@@ -5,7 +5,7 @@ import { createDefaultPlan, emptyTrainingProfile } from '../src/db/schema';
 import { createSession, buildExerciseList } from '../src/logic/session';
 import { editExercise } from '../src/logic/exerciseEdits';
 import { applyPublishedRoutine } from '../src/logic/publishedRoutine';
-import { TRAVEL_DAYS, TRAVEL_START, rollTravelSessions, travelDayFor, travelPrescription } from '../src/logic/routineTravel';
+import { TRAVEL_DAYS, TRAVEL_START, rollTravelSessions, travelDayFor, travelPrescription, useTravelBlockToday } from '../src/logic/routineTravel';
 
 function fixture(): AppData {
   return { sessions: {}, custom: {}, plan: createDefaultPlan(), profile: emptyTrainingProfile() };
@@ -134,4 +134,33 @@ test('recovers a displaced travel block but respects started automatic sessions'
   const preserved = applyPublishedRoutine(before, '2026-11-28');
   expect(preserved.sessions[tuesday]).toBe(started);
   expect(preserved.sessions[wednesday].selectedExercises).toContain('seated_band_leg_curl');
+});
+
+test('the Today shortcut can pull forward a due travel block over a manual draft with no records', () => {
+  const before = fixture();
+  const draft = { ...createSession(TRAVEL_START), selectedExercises: ['dumbbell_curl', 'dumbbell_row'], manuallyEdited: true };
+  before.sessions[TRAVEL_START] = draft;
+  const loaded = applyPublishedRoutine(before, TRAVEL_START, true);
+  expect(loaded.sessions[TRAVEL_START]).toBe(draft);
+  const recovered = useTravelBlockToday(loaded, TRAVEL_START);
+  expect(recovered.sessions[TRAVEL_START].selectedExercises).toEqual(TRAVEL_DAYS[0].ids);
+  expect(Object.values(recovered.sessions).filter(session => travelDayFor(session) === TRAVEL_DAYS[0])).toHaveLength(1);
+  const recorded = { ...loaded, sessions: {
+    ...loaded.sessions,
+    [TRAVEL_START]: { ...draft, setLogs: { dumbbell_curl: [{ reps: 8, load: 5, rpe: null, done: false }] } },
+  } };
+  expect(useTravelBlockToday(recorded, TRAVEL_START)).toBe(recorded);
+});
+
+test('the kettlebell is an opt-in swap and takes the planned sets of the base exercise', () => {
+  const loaded = applyPublishedRoutine(fixture(), TRAVEL_START, true);
+  for (const day of TRAVEL_DAYS.slice(0, 2)) {
+    const session = loaded.sessions[day.date];
+    const home = day.home!;
+    expect(session.selectedExercises).not.toContain(home.kettlebell);
+    const changed = editExercise(session, { type: 'replace', id: home.base, replacement: home.kettlebell }, CATALOG, loaded.sessions);
+    expect(changed.selectedExercises).toContain(home.kettlebell);
+    expect(changed.selectedExercises).not.toContain(home.base);
+    expect(travelPrescription(changed, home.kettlebell)?.sets).toBe('3');
+  }
 });

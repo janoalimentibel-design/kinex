@@ -25,10 +25,10 @@ test('formatos y grupos mantienen el contrato de A2.6', () => {
 
 test('el catálogo incluye la base original y los ejercicios de fuerza solicitados', () => {
   const all = Object.values(CATALOG);
-  expect(all).toHaveLength(159);
+  expect(all).toHaveLength(161);
   const byGroup: Record<string, number> = {};
   for (const e of all) byGroup[e.group] = (byGroup[e.group] ?? 0) + 1;
-  expect(byGroup).toEqual({ pierna: 37, espalda: 22, pecho: 18, hombro: 15, bicep: 17, tricep: 18, core: 25, aerobico: 7 });
+  expect(byGroup).toEqual({ pierna: 38, espalda: 23, pecho: 18, hombro: 15, bicep: 17, tricep: 18, core: 25, aerobico: 7 });
   for (const id of ['back_squat', 'romanian_deadlift', 'bench_press', 'dumbbell_curl', 'ab_wheel', 'rowing_erg', 'reverse_crunch', 'russian_twist', 'bicycle_crunch', 'seated_band_leg_curl', 'supine_band_pullover']) {
     expect(CATALOG[id], `falta ${id}`).toBeDefined();
   }

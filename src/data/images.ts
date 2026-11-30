@@ -14,6 +14,22 @@ export interface ExerciseImages {
 }
 
 export const REAL_IMAGES: Record<string, ExerciseImages> = {
+  kettlebell_sit_to_stand: {
+    thumb: './assets/exercises/kettlebell-sit-to-stand-v365/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/kettlebell-sit-to-stand-v365/inicio.webp',
+      Medio: './assets/exercises/kettlebell-sit-to-stand-v365/medio.webp',
+      Final: './assets/exercises/kettlebell-sit-to-stand-v365/final.webp',
+    },
+  },
+  supported_kettlebell_row: {
+    thumb: './assets/exercises/supported-kettlebell-row-v365/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/supported-kettlebell-row-v365/inicio.webp',
+      Medio: './assets/exercises/supported-kettlebell-row-v365/medio.webp',
+      Final: './assets/exercises/supported-kettlebell-row-v365/final.webp',
+    },
+  },
   seated_band_leg_curl: {
     thumb: './assets/exercises/seated-band-leg-curl-v363/thumb.webp',
     phases: {

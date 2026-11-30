@@ -8,18 +8,25 @@ const PREVIOUS_TRAVEL_ID = '2026-11-30-bandas-r1';
 const FIVE_DAY_TRAVEL_ID = '2026-11-30-bandas-r2';
 export const TRAVEL_ID = '2026-11-30-bandas-r3';
 export const TRAVEL_START = '2026-11-30';
+export const TRAVEL_END = '2026-12-06';
+
+export function isTravelWeek(date: string) {
+  return date >= TRAVEL_START && date <= TRAVEL_END;
+}
 export const TRAVEL_DAYS = [
   { date: TRAVEL_START, label: 'Remo, pecho y core', groups: ['espalda', 'pecho'],
-    ids: ['band_row', 'band_press', 'curl_band', 'pallof', 'pull_apart_back'], gym: 'chest_supported_db_row' },
+    ids: ['band_row', 'band_press', 'curl_band', 'pallof', 'pull_apart_back'], gym: 'chest_supported_db_row',
+    home: { base: 'band_row', kettlebell: 'supported_kettlebell_row' } },
   { date: '2026-12-01', label: 'Piernas y core', groups: ['pierna', 'core'],
-    ids: ['sit_to_stand', 'glute_bridge', 'standing_calf_raise', 'seated_band_leg_curl', 'dead_bug'], gym: 'leg_press_incline' },
+    ids: ['sit_to_stand', 'glute_bridge', 'standing_calf_raise', 'seated_band_leg_curl', 'dead_bug'], gym: 'leg_press_incline',
+    home: { base: 'sit_to_stand', kettlebell: 'kettlebell_sit_to_stand' } },
   { date: '2026-12-03', label: 'Pecho, hombros y tríceps', groups: ['pecho', 'hombro'],
     ids: ['band_press', 'band_sh_press', 'incline_pushup', 'lat_raise_band', 'pressdown_band'], gym: 'dumbbell_floor_press' },
   { date: '2026-12-04', label: 'Espalda y bíceps', groups: ['espalda', 'bicep'],
     ids: ['supine_row_band', 'hammer_band', 'face_pull', 'supine_band_pullover', 'alt_curl_band'], gym: 'cable_low_row' },
   { date: '2026-12-06', label: 'Piernas y estabilidad', groups: ['pierna', 'core'],
     ids: ['lunge_back_assist', 'glute_bridge', 'standing_calf_raise', 'pallof', 'bird_dog'], gym: 'lying_leg_curl' },
-] satisfies { date: string; label: string; groups: GroupId[]; ids: string[]; gym: string }[];
+] satisfies { date: string; label: string; groups: GroupId[]; ids: string[]; gym: string; home?: { base: string; kettlebell: string } }[];
 
 export const TRAVEL_TITLE = 'Viaje · Semana con bandas';
 export const TRAVEL_RULE = 'Hacé 4–5 minutos de entrada en calor y una serie fácil para probar. En los ejercicios de tres series, terminá cada serie con 2–3 repeticiones en reserva si el movimiento se siente bien. En los otros dejá 3–4. Si aumenta el dolor durante la sesión o quedás peor al día siguiente, bajá la tensión o el recorrido y omití el ejercicio si sigue molestando. Usá un anclaje firme y una banda en buen estado.';
@@ -32,12 +39,22 @@ function travelTitle(label: string) {
   return `${TRAVEL_TITLE} · ${label}`;
 }
 
+function createTravelSession(date: string, day: typeof TRAVEL_DAYS[number]): Session {
+  return {
+    ...createSession(date), mode: 'mix', format: 'ext',
+    groups: [...day.groups], selectedExercises: [...day.ids], programTitle: travelTitle(day.label),
+  };
+}
+
 export function travelPrescription(session: Session, id: string) {
   const day = travelDayFor(session);
-  if (!day || (!day.ids.includes(id) && day.gym !== id)) return undefined;
-  const main = day.ids.slice(0, 2).includes(id);
+  if (!day) return undefined;
+  const baseId = day.home?.kettlebell === id ? day.home.base : id;
+  if (!day.ids.includes(baseId) && day.gym !== id) return undefined;
+  const main = day.ids.slice(0, 2).includes(baseId);
   const reps: Record<string, string> = {
     seated_band_leg_curl: '10–15 c/lado', pallof: '8–10 c/lado', dead_bug: '6–8 c/lado', bird_dog: '6–8 c/lado',
+    supported_kettlebell_row: '8–12 c/lado', kettlebell_sit_to_stand: '8–12',
     standing_calf_raise: '12–15', sit_to_stand: '8–12', incline_pushup: '8–12',
     pull_apart_back: '12–15', face_pull: '12–15', lat_raise_band: '12–15',
   };
@@ -47,6 +64,8 @@ export function travelPrescription(session: Session, id: string) {
     lunge_back_assist: 'Sujetate de un apoyo fijo y usá un paso y recorrido cómodos. Si la rodilla molesta, cambiá por sentarte y levantarte de una silla firme.',
     seated_band_leg_curl: 'Si el anclaje bajo queda firme, hacé 2 series por pierna. Conservá el muslo apoyado y la pelvis quieta.',
     supine_band_pullover: 'Probá con tensión moderada y un recorrido cómodo del hombro. Si el anclaje queda alto o el movimiento molesta, podés hacer el remo con banda habitual.',
+    supported_kettlebell_row: 'Usá una sola pesa rusa y apoyá la mano libre en una superficie firme. Empezá por la más liviana. Si el torso gira o la espalda limita la serie, volvé al remo con banda.',
+    kettlebell_sit_to_stand: 'Probá primero sin carga. Si la rodilla tolera el recorrido, sostené una pesa rusa cerca del pecho con las dos manos y bajá despacio hacia una silla firme.',
     leg_press_incline: 'Empezá liviano, con un recorrido cómodo y la pelvis apoyada.',
   };
   return {
@@ -59,7 +78,7 @@ export function travelPrescription(session: Session, id: string) {
 
 function hasSessionRecord(session: Session) {
   return hasActivity(session) || Boolean(session.metrics || session.checkin || session.planner?.locked ||
-    Object.keys(session.completed).length || Object.values(session.setLogs ?? {}).some(sets => sets.length));
+    Object.values(session.setLogs ?? {}).some(sets => sets.length));
 }
 
 function occupied(session: Session) {
@@ -102,7 +121,7 @@ export function applyTravelRoutine(data: AppData, today: string, force = false):
   }
   if (revision === TRAVEL_ID) return reconcileTravelDrafts(data, today);
   const upgrading = revision === PREVIOUS_TRAVEL_ID;
-  if ((!force && !upgrading) || today < '2026-11-28' || today > '2026-12-06' ||
+  if ((!force && !upgrading) || today < '2026-11-28' || today > TRAVEL_END ||
       (/^\d{4}-\d{2}-\d{2}/.test(revision) && revision.slice(0, 10) > TRAVEL_START)) return data;
 
   const sessions = { ...data.sessions };
@@ -122,10 +141,7 @@ export function applyTravelRoutine(data: AppData, today: string, force = false):
     if (retained.has(index)) continue;
     if (date < day.date) date = day.date;
     while (sessions[date] && occupied(sessions[date])) date = nextDate(date);
-    sessions[date] = {
-      ...createSession(date), mode: 'mix', format: 'ext',
-      groups: [...day.groups], selectedExercises: [...day.ids], programTitle: travelTitle(day.label),
-    };
+    sessions[date] = createTravelSession(date, day);
     date = nextDate(date);
   }
   return {
@@ -143,6 +159,39 @@ function nextDate(date: string) {
   const day = new Date(`${date}T12:00:00`);
   day.setDate(day.getDate() + 1);
   return isoDate(day);
+}
+
+export function canRestoreBandBase(session: Session) {
+  const day = travelDayFor(session);
+  return Boolean(day && !hasSessionRecord(session) &&
+    session.selectedExercises?.some(id => !day.ids.includes(id) && day.home?.kettlebell !== id));
+}
+
+/** Explicitly open today's due travel block, keeping a replaced draft in day revisions. */
+export function useTravelBlockToday(data: AppData, today: string): AppData {
+  if (data.plan.routineRevision !== TRAVEL_ID) return data;
+  const existing = data.sessions[today];
+  if (existing && hasSessionRecord(existing)) return data;
+  if (existing) {
+    const day = travelDayFor(existing);
+    const previousIndex = previousTitles.indexOf(existing.programTitle ?? '');
+    const reset = day && canRestoreBandBase(existing) ? day : TRAVEL_DAYS[previousIndices[previousIndex]];
+    if (reset) {
+      return { ...data, sessions: { ...data.sessions, [today]: createTravelSession(today, reset) } };
+    }
+    if (day) return data;
+  }
+
+  if (!isTravelWeek(today)) return data;
+  const next = Object.values(data.sessions)
+    .filter(session => session.date > today && travelDayFor(session) && !hasSessionRecord(session))
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  const day = next && travelDayFor(next);
+  if (!day || day.date > today) return data;
+
+  const sessions = { ...data.sessions, [today]: { ...next, date: today } };
+  delete sessions[next.date];
+  return { ...data, sessions };
 }
 
 /** Recover travel slots blocked by untouched automatic plans on an installed week. */

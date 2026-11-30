@@ -1,4 +1,4 @@
-import { TRAVEL_RULE, travelDayFor, travelPrescription } from '../logic/routineTravel';
+import { TRAVEL_RULE, canRestoreBandBase, isTravelWeek, travelDayFor, travelPrescription } from '../logic/routineTravel';
 import { RETIRED_EXERCISES } from '../data/gym';
 import ActivityLog from './ActivityLog';
 import { NOV16_DAYS, NOV16_ID, nov16Prescription } from '../logic/routineNov16';
@@ -49,12 +49,23 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
   dismissNotice: () => void;
 }) {
   const { data, allEx, session, curDate } = ctx;
+  const [loadingTravel, setLoadingTravel] = useState(false);
+  const loadTravelToday = async () => {
+    setLoadingTravel(true);
+    try { await ctx.loadReviewedRoutine(true); }
+    catch { /* The shared writer displays the storage error. */ }
+    finally { setLoadingTravel(false); }
+  };
   const [openEx, setOpenEx] = useState<Record<string, boolean>>({});
   useEffect(() => setOpenEx({}), [curDate]);
 
   const list = buildExerciseList(session, allEx, data.sessions);
   const travelDay = travelDayFor(session);
   const gymId = travelDay?.gym;
+  const home = travelDay?.home;
+  const activeHome = home && (list.some(entry => entry.id === home.kettlebell) ? home.kettlebell : home.base);
+  const switchHome = home && activeHome && list.some(entry => entry.id === activeHome) &&
+    !completedIds(session).includes(activeHome) && !session.setLogs?.[activeHome]?.length && !session.saved;
   const checked = new Set(completedIds(session));
   const done = list.filter((x) => checked.has(x.id)).length;
   const pct = list.length ? Math.round((done / list.length) * 100) : 0;
@@ -122,10 +133,32 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
       {!travelDay && session.programTitle?.startsWith('Próxima semana · ') && (
         <div className="notice"><b>Borrador automático.</b> {session.programTitle}</div>
       )}
+      {!travelDay && curDate === today && isTravelWeek(today) && (
+        <div className="notice">
+          <b>Viaje con bandas</b>
+          <p>Abrí tu bloque de viaje desde acá. Si este día tiene registros, se conservan y se abre el próximo bloque disponible.</p>
+          <button className="btn btn-primary" disabled={loadingTravel} onClick={() => void loadTravelToday()}>
+            {loadingTravel ? 'Abriendo bloque…' : 'Abrir bloque con bandas'}
+          </button>
+        </div>
+      )}
       {travelDay && (
         <div className="notice">
-          <b>{travelDay.label}</b>
+          <b>Viaje con bandas · {travelDay.label}</b>
           <p>{TRAVEL_RULE}</p>
+          {curDate === today && canRestoreBandBase(session) && (
+            <button className="btn btn-soft" disabled={loadingTravel} onClick={() => void loadTravelToday()}>
+              Restaurar base con bandas
+            </button>
+          )}
+          {switchHome && (
+            <button className="btn btn-soft" onClick={() => ctx.editExercise({
+              type: 'replace', id: activeHome,
+              replacement: activeHome === home.kettlebell ? home.base : home.kettlebell,
+            })}>
+              {activeHome === home.kettlebell ? 'Volver al ejercicio base' : 'Cambiar a pesa rusa · ' + allEx[home.kettlebell].name}
+            </button>
+          )}
           {gymId && !list.some(entry => entry.id === gymId) && (
             <button className="btn btn-soft" disabled={session.saved}
               onClick={() => ctx.editExercise({ type: 'add', id: gymId })}>

@@ -34,6 +34,31 @@ export const DIAS = ["DOM","LUN","MAR","MIÉ","JUE","VIE","SÁB"];
 export const MES = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
 
 export const CATALOG: Record<string, CatalogExercise> = {
+  supported_kettlebell_row: {
+    id: 'supported_kettlebell_row', name: 'Remo con pesa rusa a una mano y apoyo', group: 'espalda',
+    modes: ['peso'], level: 'Inicial', sets: '3', reps: '8–12 c/lado', rest: '75s',
+    tags: ['pesa rusa', 'kettlebell', 'remo', 'unilateral'],
+    cues: [
+      'Apoyá una mano en una superficie firme y alta. Separá los pies para que el torso quede estable.',
+      'Con la mano libre, tirá de una pesa rusa llevando el codo hacia la cadera, sin girar el torso.',
+      'Bajá despacio y repetí del otro lado con la misma pesa.',
+    ],
+    errors: ['Apoyarse en un mueble que se mueve', 'Girar el tronco o tirar con impulso', 'Elevar el hombro hacia la oreja'],
+    notes: 'Podés hacerlo con una sola pesa rusa y usar el remo con banda como alternativa.',
+  },
+  kettlebell_sit_to_stand: {
+    id: 'kettlebell_sit_to_stand', name: 'Sentarse y levantarse con pesa rusa', group: 'pierna',
+    modes: ['peso'], level: 'Inicial', sets: '3', reps: '8–12', rest: '75s',
+    tags: ['pesa rusa', 'kettlebell', 'cuádriceps', 'glúteos'],
+    cues: [
+      'Ubicate delante de una silla firme. Sostené una sola pesa rusa con ambas manos cerca del pecho.',
+      'Bajá lento hasta tocar el asiento, con los pies enteros apoyados.',
+      'Levantate sin impulso. Empezá con una altura y un recorrido cómodos para la rodilla.',
+    ],
+    errors: ['Dejarse caer al asiento', 'Alejar la pesa del pecho', 'Elegir una carga que impida controlar la bajada'],
+    notes: 'Probá primero sin carga. Si el movimiento es cómodo, sumá una sola pesa rusa.',
+  },
+
   seated_band_leg_curl: {
     id: 'seated_band_leg_curl', name: 'Curl de isquios sentado con banda', group: 'pierna',
     modes: ['peso'], level: 'Inicial', sets: '2', reps: '10–15 c/lado', rest: '60s',

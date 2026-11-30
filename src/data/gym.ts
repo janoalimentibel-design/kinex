@@ -14,7 +14,7 @@ export const UNCONFIRMED_EQUIPMENT = new Set([
 ]);
 // Reviewed additions remain manual choices; catalog availability does not change the routine.
 // Bench/cable flexion also awaits the user's clinical limits.
-export const MANUAL_ONLY_EXERCISES = new Set(['bench_crunch', 'decline_bench_crunch', 'decline_bench_reach', 'decline_bench_hold', 'concentration_curl', 'cable_overhead_triceps', 'decline_barbell_press', 'neutral_lat_pulldown', 'front_raise_db', 'seated_calf_raise_db', 'kneeling_cable_crunch']);
+export const MANUAL_ONLY_EXERCISES = new Set(['bench_crunch', 'decline_bench_crunch', 'decline_bench_reach', 'decline_bench_hold', 'concentration_curl', 'cable_overhead_triceps', 'decline_barbell_press', 'neutral_lat_pulldown', 'front_raise_db', 'seated_calf_raise_db', 'kneeling_cable_crunch', 'supported_kettlebell_row', 'kettlebell_sit_to_stand']);
 export function automaticInGym(id: string): boolean {
   return !RETIRED_EXERCISES.has(id) && !UNCONFIRMED_EQUIPMENT.has(id) && !MANUAL_ONLY_EXERCISES.has(id);
 }
