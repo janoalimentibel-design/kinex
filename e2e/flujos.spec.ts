@@ -141,7 +141,7 @@ test('migración automática desde localStorage legacy al primer arranque', asyn
     localStorage.setItem('kinex_A2_6_pullups_corregidas', payload);
   }, JSON.stringify(V0_LEGACY));
   await openApp(page);
-  await expect(page.locator('.notice')).toContainText('Migración completada');
+  await expect(page.getByText('Migración completada.', { exact: true })).toBeVisible();
   await expect(page.locator('.streak .n')).toHaveText('1');
   // el localStorage legacy queda intacto
   const legacy = await page.evaluate(() => localStorage.getItem('kinex_A2_6_pullups_corregidas'));
