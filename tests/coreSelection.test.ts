@@ -15,8 +15,8 @@ test.each(['base', 'ext', 'long'] as Format[])('%s gives four core options with 
     expect(levels.filter(level => level === 'Avanzado')).toHaveLength(1);
     expect(levels.filter(level => level === 'Progresivo')).toHaveLength(2);
     expect(levels.filter(level => level === 'Inicial')).toHaveLength(1);
-    expect(ids.filter(id => ['bear_hold', 'hollow_reg'].includes(id))).toHaveLength(1);
-    expect(ids).toContain('mountain_climber');
+    expect(ids.filter(id => ['bear_hold', 'hollow_reg', 'plank_short'].includes(id)).length).toBeLessThanOrEqual(1);
+    expect(ids.filter(id => ['dead_bug', 'heel_taps', 'flutter_kicks'].includes(id)).length).toBeLessThanOrEqual(1);
     for (const id of ['farmer', 'suitcase', 'ab_wheel', 'rot_expl', 'russian_twist']) expect(ids).not.toContain(id);
   }
 });

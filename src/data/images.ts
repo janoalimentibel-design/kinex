@@ -14,6 +14,123 @@ export interface ExerciseImages {
 }
 
 export const REAL_IMAGES: Record<string, ExerciseImages> = {
+  bumper_dead_bug: {
+    thumb: './assets/exercises/bumper-dead-bug/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/bumper-dead-bug/inicio.webp',
+      Medio: './assets/exercises/bumper-dead-bug/medio.webp',
+      Final: './assets/exercises/bumper-dead-bug/final.webp',
+    },
+    instructions: {
+      Inicio: 'Boca arriba con la cabeza apoyada, sostené el disco sobre el pecho y juntá las piernas con rodillas a 90 grados.',
+      Medio: 'Llevá el disco hacia atrás mientras alargás ambas piernas juntas en diagonal, sin despegar la zona lumbar.',
+      Final: 'Extendé brazos y piernas solo hasta donde controles la pelvis; regresá el disco sobre el pecho y ambas rodillas juntas a 90 grados.',
+    },
+  },
+  single_leg_hip_thrust: {
+    thumb: './assets/exercises/single-leg-hip-thrust/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/single-leg-hip-thrust/inicio.webp',
+      Medio: './assets/exercises/single-leg-hip-thrust/medio.webp',
+      Final: './assets/exercises/single-leg-hip-thrust/final.webp',
+    },
+    instructions: {
+      Inicio: 'Apoyá la parte alta de la espalda en el banco y dejá un solo pie firme en el suelo.',
+      Medio: 'Empujá con el pie de apoyo y elevá la pelvis sin girarla.',
+      Final: 'Alineá hombros, cadera y rodilla de apoyo; bajá despacio y repetí del otro lado.',
+    },
+  },
+  hams_bridge_steps: {
+    thumb: './assets/exercises/hams-bridge-steps/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/hams-bridge-steps/inicio.webp',
+      Medio: './assets/exercises/hams-bridge-steps/medio.webp',
+      Final: './assets/exercises/hams-bridge-steps/final.webp',
+    },
+    instructions: {
+      Inicio: 'Armá un puente con hombros en el suelo, talones cerca y cadera elevada.',
+      Medio: 'Alejá un talón con un paso corto y después adelantá el otro.',
+      Final: 'Frená con las rodillas todavía algo flexionadas y regresá con pasos cortos sin dejar caer la pelvis.',
+    },
+  },
+  quadruped_kickback: {
+    thumb: './assets/exercises/quadruped-kickback/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/quadruped-kickback/inicio.webp',
+      Medio: './assets/exercises/quadruped-kickback/medio.webp',
+      Final: './assets/exercises/quadruped-kickback/final.webp',
+    },
+    instructions: {
+      Inicio: 'Colocá manos bajo hombros y rodillas bajo caderas, con la espalda estable.',
+      Medio: 'Elevá una pierna hacia atrás manteniendo la rodilla flexionada.',
+      Final: 'Frená cuando el muslo se alinee con el torso; volvé sin arquear la espalda y alterná lados.',
+    },
+  },
+  flutter_kicks: {
+    thumb: './assets/exercises/flutter-kicks/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/flutter-kicks/inicio.webp',
+      Medio: './assets/exercises/flutter-kicks/medio.webp',
+      Final: './assets/exercises/flutter-kicks/final.webp',
+    },
+    instructions: {
+      Inicio: 'Acostate boca arriba y elevá ambas piernas hasta poder mantener la pelvis estable.',
+      Medio: 'Bajá un poco una pierna mientras la otra queda más alta.',
+      Final: 'Intercambiá la altura de las piernas con patadas cortas, sin arquear la zona lumbar.',
+    },
+  },
+  side_kick_through: {
+    thumb: './assets/exercises/side-kick-through/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/side-kick-through/inicio.webp',
+      Medio: './assets/exercises/side-kick-through/medio.webp',
+      Final: './assets/exercises/side-kick-through/final.webp',
+    },
+    instructions: {
+      Inicio: 'Empezá en cuadrupedia con las rodillas apenas despegadas del suelo.',
+      Medio: 'Levantá una mano y pasá la pierna contraria por debajo del cuerpo, girando sobre el pie de apoyo.',
+      Final: 'Extendé esa pierna hacia el costado sin sentarte; deshacé el giro y alterná lados.',
+    },
+  },
+  split_stance_deadlift: {
+    thumb: './assets/exercises/split-stance-deadlift/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/split-stance-deadlift/inicio.webp',
+      Medio: './assets/exercises/split-stance-deadlift/medio.webp',
+      Final: './assets/exercises/split-stance-deadlift/final.webp',
+    },
+    instructions: {
+      Inicio: 'Adelantá un pie y apoyá la punta del otro algo atrás, con las mancuernas junto a los muslos.',
+      Medio: 'Llevá la cadera hacia atrás y bajá las cargas cerca de la pierna delantera.',
+      Final: 'Frená la bajada antes de perder la espalda neutra y volvé de pie empujando con el pie delantero.',
+    },
+  },
+  banded_squat_lateral_leg: {
+    thumb: './assets/exercises/banded-squat-lateral-leg/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/banded-squat-lateral-leg/inicio.webp',
+      Medio: './assets/exercises/banded-squat-lateral-leg/medio.webp',
+      Final: './assets/exercises/banded-squat-lateral-leg/final.webp',
+    },
+    instructions: {
+      Inicio: 'Con la minibanda por encima de las rodillas, bajá a una sentadilla de profundidad cómoda.',
+      Medio: 'Volvé de pie manteniendo las rodillas alineadas con los pies.',
+      Final: 'Separá una pierna hacia el costado sin inclinar el torso; apoyá y alterná el lado en la siguiente repetición.',
+    },
+  },
+  alt_tuck_ups: {
+    thumb: './assets/exercises/alt-tuck-ups/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/alt-tuck-ups/inicio.webp',
+      Medio: './assets/exercises/alt-tuck-ups/medio.webp',
+      Final: './assets/exercises/alt-tuck-ups/final.webp',
+    },
+    instructions: {
+      Inicio: 'Acostate boca arriba con las piernas largas y los brazos extendidos detrás de la cabeza.',
+      Medio: 'Elevá el torso y acercá una rodilla mientras llevás las manos hacia esa pierna.',
+      Final: 'Completá el acercamiento sin impulso, volvé despacio al suelo y repetí con la otra rodilla.',
+    },
+  },
   kettlebell_sit_to_stand: {
     thumb: './assets/exercises/kettlebell-sit-to-stand-v365/thumb.webp',
     phases: {

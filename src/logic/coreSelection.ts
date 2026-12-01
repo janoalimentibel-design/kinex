@@ -13,7 +13,7 @@ export function automaticCoreExercise(exercise: CatalogExercise): boolean {
 function pattern(exercise: CatalogExercise): string {
   if (['bear_hold', 'hollow_reg', 'plank_short'].includes(exercise.id)) return 'static-anti-extension';
   if (exercise.id === 'mountain_climber') return 'dynamic-plank';
-  if (['dead_bug', 'heel_taps'].includes(exercise.id)) return 'supine-limb-control';
+  if (['dead_bug', 'heel_taps', 'flutter_kicks'].includes(exercise.id)) return 'supine-limb-control';
   if (exercise.id === 'bird_dog') return 'quadruped-limb-control';
   if (exercise.id === 'side_plank') return 'lateral-stability';
   if (exercise.id === 'pallof') return 'anti-rotation';

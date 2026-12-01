@@ -6,6 +6,15 @@ import { expect, test } from '@playwright/test';
 
 // Retired exercises are covered by retired-nov6.spec.ts: they must be absent from Biblioteca.
 const GALLERIES: [string, string, number?, string?][] = [
+  ['Single leg hip thrust', 'single-leg-hip-thrust'],
+  ['Hams bridge steps', 'hams-bridge-steps'],
+  ['Quadruped kickback', 'quadruped-kickback'],
+  ['Flutter kicks', 'flutter-kicks'],
+  ['Side kick through', 'side-kick-through'],
+  ['Split stance deadlift', 'split-stance-deadlift'],
+  ['Banded squat + lateral leg', 'banded-squat-lateral-leg'],
+  ['Alt tuck ups', 'alt-tuck-ups'],
+  ['Bumper dead bug', 'bumper-dead-bug'],
   ['Tibialis Raise', 'tibialis-v3', 3],
   ['Polea alta tras nuca / a la espalda', 'lat-pulldown-back', 3],
   ['Serratus Push-Up', 'serratus-pushup', 2],
