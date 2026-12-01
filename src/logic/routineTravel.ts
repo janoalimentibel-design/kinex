@@ -7,7 +7,8 @@ import { createSession, isoDate } from './session';
 const PREVIOUS_TRAVEL_ID = '2026-11-30-bandas-r1';
 const FIVE_DAY_TRAVEL_ID = '2026-11-30-bandas-r2';
 const TWO_NEW_BANDS_TRAVEL_ID = '2026-11-30-bandas-r3';
-export const TRAVEL_ID = '2026-11-30-bandas-r4';
+const BACK_AND_CHEST_TRAVEL_ID = '2026-11-30-bandas-r4';
+export const TRAVEL_ID = '2026-11-30-bandas-r5';
 export const TRAVEL_START = '2026-11-30';
 export const TRAVEL_END = '2026-12-06';
 
@@ -22,15 +23,46 @@ const MONDAY_TRAVEL = {
 export const TRAVEL_DAYS = [
   MONDAY_TRAVEL,
   { date: '2026-12-01', label: 'Piernas y core', groups: ['pierna', 'core'],
-    ids: ['sit_to_stand', 'glute_bridge', 'standing_calf_raise', 'seated_band_leg_curl', 'dead_bug'], gym: 'leg_press_incline',
-    home: { base: 'sit_to_stand', kettlebell: 'kettlebell_sit_to_stand' } },
+    ids: ['banded_squat_lateral_leg', 'single_leg_hip_thrust', 'standing_calf_raise', 'seated_band_leg_curl', 'dead_bug'], gym: 'leg_press_incline',
+    home: { base: 'banded_squat_lateral_leg', kettlebell: 'kettlebell_sit_to_stand' } },
   { date: '2026-12-03', label: 'Pecho, hombros y tríceps', groups: ['pecho', 'hombro'],
     ids: ['band_press', 'band_sh_press', 'incline_pushup', 'lat_raise_band', 'pressdown_band'], gym: 'dumbbell_floor_press' },
   { date: '2026-12-04', label: 'Espalda y bíceps', groups: ['espalda', 'bicep'],
     ids: ['supine_row_band', 'hammer_band', 'face_pull', 'supine_band_pullover', 'alt_curl_band'], gym: 'cable_low_row' },
   { date: '2026-12-06', label: 'Piernas y estabilidad', groups: ['pierna', 'core'],
-    ids: ['lunge_back_assist', 'glute_bridge', 'standing_calf_raise', 'pallof', 'bird_dog'], gym: 'lying_leg_curl' },
+    ids: ['lunge_back_assist', 'split_stance_deadlift', 'standing_calf_raise', 'pallof', 'flutter_kicks'], gym: 'lying_leg_curl' },
 ] satisfies { date: string; label: string; groups: GroupId[]; ids: string[]; gym: string; home?: { base: string; kettlebell: string } }[];
+
+// Frozen r3/r4 bases identify application-created selections and retain the
+// prescriptions of recorded/manual sessions when the current bases change.
+const LEGACY_TRAVEL_IDS: Record<string, string[]> = {
+  'Espalda y pecho': ['band_row', 'band_press', 'pull_apart_back', 'incline_pushup'],
+  'Piernas y core': ['sit_to_stand', 'glute_bridge', 'standing_calf_raise', 'seated_band_leg_curl', 'dead_bug'],
+  'Pecho, hombros y tríceps': ['band_press', 'band_sh_press', 'incline_pushup', 'lat_raise_band', 'pressdown_band'],
+  'Espalda y bíceps': ['supine_row_band', 'hammer_band', 'face_pull', 'supine_band_pullover', 'alt_curl_band'],
+  'Piernas y estabilidad': ['lunge_back_assist', 'glute_bridge', 'standing_calf_raise', 'pallof', 'bird_dog'],
+};
+
+const TRAVEL_VARIANTS: Record<string, { id: string; label: string }[][]> = {
+  'Piernas y core': [
+    [
+      { id: 'single_leg_hip_thrust', label: 'Single leg hip thrust' },
+      { id: 'quadruped_kickback', label: 'Quadruped kickback' },
+      { id: 'glute_bridge', label: 'Puente de glúteos' },
+    ],
+    [
+      { id: 'seated_band_leg_curl', label: 'Curl de isquios sentado con banda' },
+      { id: 'hams_bridge_steps', label: 'Hams bridge steps' },
+    ],
+  ],
+  'Piernas y estabilidad': [[
+    { id: 'flutter_kicks', label: 'Flutter kicks' },
+    { id: 'side_kick_through', label: 'Side kick through' },
+    { id: 'bumper_dead_bug', label: 'Bumper dead bug' },
+    { id: 'alt_tuck_ups', label: 'Alt tuck ups' },
+    { id: 'dead_bug', label: 'Dead Bug' },
+  ]],
+};
 
 export const TRAVEL_TITLE = 'Viaje · Semana con bandas';
 export const TRAVEL_RULE = 'Hacé 4–5 minutos de entrada en calor y una serie fácil para probar. En los ejercicios de tres series, terminá cada serie con 2–3 repeticiones en reserva si el movimiento se siente bien. En los otros dejá 3–4. Si aumenta el dolor durante la sesión o quedás peor al día siguiente, bajá la tensión o el recorrido y omití el ejercicio si sigue molestando. Usá un anclaje firme y una banda en buen estado.';
@@ -44,6 +76,21 @@ function travelTitle(label: string) {
   return `${TRAVEL_TITLE} · ${label}`;
 }
 
+/** Alternatives replace the same slot; they do not add work to the session. */
+export function travelExerciseVariants(session: Session, id: string): { id: string; label: string }[] {
+  const day = travelDayFor(session);
+  return day ? TRAVEL_VARIANTS[day.label]?.find(family => family.some(option => option.id === id)) ?? [] : [];
+}
+
+function travelIds(day: typeof TRAVEL_DAYS[number]): Set<string> {
+  return new Set([
+    ...day.ids, ...(LEGACY_TRAVEL_IDS[day.label] ?? []),
+    ...(FIVE_DAY_TRAVEL_IDS[day.label] ?? []),
+    ...(TRAVEL_VARIANTS[day.label] ?? []).flatMap(family => family.map(option => option.id)),
+    day.gym, ...(day.home ? [day.home.kettlebell] : []),
+  ]);
+}
+
 function createTravelSession(date: string, day: typeof TRAVEL_DAYS[number]): Session {
   return {
     ...createSession(date), mode: 'mix', format: 'ext',
@@ -55,8 +102,29 @@ export function travelPrescription(session: Session, id: string) {
   const day = travelDayFor(session);
   if (!day) return undefined;
   const baseId = day.home?.kettlebell === id ? day.home.base : id;
-  if (!day.ids.includes(baseId) && day.gym !== id) return undefined;
-  const main = day.ids.slice(0, 2).includes(baseId);
+  if (!travelIds(day).has(id)) return undefined;
+  const main = day.home?.kettlebell === id || (LEGACY_TRAVEL_IDS[day.label] ?? day.ids).slice(0, 2).includes(baseId);
+  const requested: Record<string, { sets: string; reps: string; rest: string; instruction: string }> = {
+    banded_squat_lateral_leg: { sets: '3', reps: '6–8 c/lado', rest: '75–90s',
+      instruction: 'Minibanda por encima de las rodillas: una sentadilla y una elevación lateral cuentan como una repetición de ese lado. Alterná sin inclinar el tronco. Si no tenés minibanda, elegí la variante con pesa rusa o sentarte y levantarte de una silla firme.' },
+    single_leg_hip_thrust: { sets: '3', reps: '8–10 c/lado', rest: '75–90s',
+      instruction: 'Usá un banco firme que no se deslice y empezá sin carga. Si no tenés ese apoyo o no mantenés la pelvis nivelada, reemplazá este ejercicio por Quadruped kickback o el puente bilateral, sin sumarlos.' },
+    split_stance_deadlift: { sets: '3', reps: '8–10 c/lado', rest: '75–90s',
+      instruction: 'Ensayá primero sin carga: pie trasero en punta como apoyo y peso sobre la pierna delantera. Si tenés una pesa rusa disponible y controlás la bisagra, sostené una liviana con ambas manos cerca del cuerpo. No hace falta bajar hasta el suelo.' },
+    flutter_kicks: { sets: '2', reps: '15–20s', rest: '60s',
+      instruction: 'Patadas pequeñas, con las piernas a una altura que permita mantener la pelvis quieta. Podés cambiar este único ejercicio de core por otra variante; no se suman todas. Dead Bug es la alternativa más simple.' },
+    quadruped_kickback: { sets: '2', reps: '10–12 c/lado', rest: '45–60s',
+      instruction: 'Alternativa sin banco al empuje de cadera: rodilla flexionada y pelvis quieta. Reemplaza el ejercicio de glúteos de este bloque; no agrega otras series.' },
+    hams_bridge_steps: { sets: '2', reps: '4–6 idas y vueltas', rest: '75s',
+      instruction: 'Alternativa al curl de isquios con banda. Una salida con pasos cortos de talón y su regreso cuentan como una repetición. Acortá la distancia antes de que caiga la pelvis.' },
+    side_kick_through: { sets: '2', reps: '4–6 c/lado', rest: '60–75s',
+      instruction: 'Opción avanzada para reemplazar Flutter kicks, no para sumarla. Probá lento el cambio de apoyos y el giro con el pie pivotando. Si no controlás el regreso, elegí Dead Bug.' },
+    bumper_dead_bug: { sets: '2', reps: '6–8', rest: '60–75s',
+      instruction: 'Opción avanzada con un disco que puedas sujetar firmemente. Brazos y piernas juntas se alejan y regresan con recorrido corto, sin arquear la espalda. Reemplaza Flutter kicks; si no tenés disco o perdés la postura, elegí Dead Bug.' },
+    alt_tuck_ups: { sets: '2', reps: '6–8 c/lado', rest: '60–75s',
+      instruction: 'Opción avanzada con flexión del tronco, para reemplazar Flutter kicks. Elegila solo si tolerás ese movimiento y podés bajar despacio sin impulso; si no, usá Dead Bug.' },
+  };
+  if (requested[id]) return requested[id];
   const reps: Record<string, string> = {
     seated_band_leg_curl: '10–15 c/lado', pallof: '8–10 c/lado', dead_bug: '6–8 c/lado', bird_dog: '6–8 c/lado',
     supported_kettlebell_row: '8–12 c/lado', kettlebell_sit_to_stand: '8–12',
@@ -98,25 +166,52 @@ const previousTitles = [
 ].map(travelTitle);
 const previousIndices = [0, 1, 3, 4];
 
-const exerciseUpdates: Record<string, { previous: string; replacement: string }> = {
-  'Piernas y core': { previous: 'tke', replacement: 'seated_band_leg_curl' },
-  'Espalda y bíceps': { previous: 'pull_apart_back', replacement: 'supine_band_pullover' },
+const FIVE_DAY_TRAVEL_IDS: Record<string, string[]> = {
+  'Piernas y core': ['sit_to_stand', 'glute_bridge', 'standing_calf_raise', 'tke', 'dead_bug'],
+  'Espalda y bíceps': ['supine_row_band', 'hammer_band', 'face_pull', 'pull_apart_back', 'alt_curl_band'],
 };
 
 function updateFiveDayTravel(data: AppData) {
   const sessions = { ...data.sessions };
   for (const session of Object.values(sessions)) {
     const day = travelDayFor(session);
-    const update = day && exerciseUpdates[day.label];
-    if (!day || !update || hasSessionRecord(session) || session.manuallyEdited ||
-        session.programmed?.length || session.exerciseLog?.length ||
-        session.extras.length || Object.keys(session.replacements).length) continue;
-    const previousIds = day.ids.map(id => id === update.replacement ? update.previous : id);
+    const previousIds = day && FIVE_DAY_TRAVEL_IDS[day.label];
+    if (!day || !previousIds || hasSessionRecord(session) || session.manuallyEdited ||
+        session.programmed !== undefined || session.exerciseLog?.length ||
+        session.extras.length || Object.keys(session.replacements).length ||
+        Object.keys(session.completed).length || Object.keys(session.setLogs ?? {}).length || session.planner ||
+        session.trainingCaloriesIncludeAerobic !== undefined || session.mode !== 'mix' || session.format !== 'ext' ||
+        session.groups.join(',') !== day.groups.join(',')) continue;
+    if (session.selectedExercises?.length !== previousIds.length ||
+        !previousIds.every((id, index) => session.selectedExercises?.[index] === id)) continue;
+    sessions[session.date] = { ...session, selectedExercises: [...LEGACY_TRAVEL_IDS[day.label]] };
+  }
+  return { ...data, sessions, plan: { ...data.plan, routineRevision: TRAVEL_ID } };
+}
+
+/** Replace only intact published selections, including overdue unstarted work. */
+function updateRequestedTravel(data: AppData): AppData {
+  const sessions = { ...data.sessions };
+  let changed = false;
+  for (const session of Object.values(sessions)) {
+    const day = travelDayFor(session);
+    if (!day || !['Piernas y core', 'Piernas y estabilidad'].includes(day.label)) continue;
+    // A preloaded selectedExercises array is the published base, not a manual
+    // choice. Every other sign of interaction keeps the entire session intact.
+    if (hasSessionRecord(session) || session.manuallyEdited || session.programmed !== undefined ||
+        session.exerciseLog?.length || session.extras.length || Object.keys(session.replacements).length ||
+        Object.keys(session.completed).length || Object.keys(session.setLogs ?? {}).length || session.planner ||
+        session.trainingCaloriesIncludeAerobic !== undefined || session.mode !== 'mix' || session.format !== 'ext' ||
+        session.groups.join(',') !== day.groups.join(',')) continue;
+    const previousIds = LEGACY_TRAVEL_IDS[day.label];
     if (session.selectedExercises?.length !== previousIds.length ||
         !previousIds.every((id, index) => session.selectedExercises?.[index] === id)) continue;
     sessions[session.date] = { ...session, selectedExercises: [...day.ids] };
+    changed = true;
   }
-  return { ...data, sessions, plan: { ...data.plan, routineRevision: TRAVEL_ID } };
+  return changed || data.plan.routineRevision !== TRAVEL_ID
+    ? { ...data, sessions, plan: { ...data.plan, routineRevision: TRAVEL_ID } }
+    : data;
 }
 
 function updateMondayTravel(data: AppData) {
@@ -142,9 +237,10 @@ function updateMondayTravel(data: AppData) {
 export function applyTravelRoutine(data: AppData, today: string, force = false): AppData {
   const revision = data.plan.routineRevision ?? '';
   if (revision === FIVE_DAY_TRAVEL_ID) {
-    return reconcileTravelDrafts(updateMondayTravel(updateFiveDayTravel(data)), today);
+    return reconcileTravelDrafts(updateRequestedTravel(updateMondayTravel(updateFiveDayTravel(data))), today);
   }
-  if (revision === TWO_NEW_BANDS_TRAVEL_ID) return reconcileTravelDrafts(updateMondayTravel(data), today);
+  if (revision === TWO_NEW_BANDS_TRAVEL_ID) return reconcileTravelDrafts(updateRequestedTravel(updateMondayTravel(data)), today);
+  if (revision === BACK_AND_CHEST_TRAVEL_ID) return reconcileTravelDrafts(updateRequestedTravel(data), today);
   if (revision === TRAVEL_ID) return reconcileTravelDrafts(data, today);
   const upgrading = revision === PREVIOUS_TRAVEL_ID;
   if ((!force && !upgrading) || today < '2026-11-28' || today > TRAVEL_END ||
@@ -189,8 +285,13 @@ function nextDate(date: string) {
 
 export function canRestoreBandBase(session: Session) {
   const day = travelDayFor(session);
-  return Boolean(day && !hasSessionRecord(session) &&
-    session.selectedExercises?.some(id => !day.ids.includes(id) && day.home?.kettlebell !== id));
+  if (!day || hasSessionRecord(session)) return false;
+  const baseIds = new Set([
+    ...day.ids,
+    ...(TRAVEL_VARIANTS[day.label] ?? []).flatMap(family => family.map(option => option.id)),
+    ...(day.home ? [day.home.kettlebell] : []),
+  ]);
+  return Boolean(session.selectedExercises?.some(id => !baseIds.has(id)));
 }
 
 /** Explicitly open today's due travel block, keeping a replaced draft in day revisions. */

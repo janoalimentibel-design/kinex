@@ -1,4 +1,4 @@
-import { TRAVEL_RULE, TRAVEL_TITLE, canRestoreBandBase, isTravelWeek, travelDayFor, travelPrescription } from '../logic/routineTravel';
+import { TRAVEL_RULE, TRAVEL_TITLE, canRestoreBandBase, isTravelWeek, travelDayFor, travelExerciseVariants, travelPrescription } from '../logic/routineTravel';
 import { RETIRED_EXERCISES } from '../data/gym';
 import ActivityLog from './ActivityLog';
 import { NOV16_DAYS, NOV16_ID, nov16Prescription } from '../logic/routineNov16';
@@ -67,6 +67,19 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
   const switchHome = home && activeHome && list.some(entry => entry.id === activeHome) &&
     !completedIds(session).includes(activeHome) && !session.setLogs?.[activeHome]?.length && !session.saved;
   const checked = new Set(completedIds(session));
+  const visibleIds = new Set(list.map(entry => entry.id));
+  const travelVariantSlots = list.flatMap(entry => {
+    const variants = travelExerciseVariants(session, entry.id);
+    if (!variants.length) return [];
+    const family = entry.group === 'core' ? 'core' : variants.some(option => option.id === 'hams_bridge_steps') ? 'hamstrings' : 'glute';
+    return [{
+      id: entry.id,
+      family,
+      label: family === 'core' ? 'Variante de core' : family === 'hamstrings' ? 'Variante de isquiotibiales' : 'Variante de glúteos',
+      options: variants.filter(option => option.id === entry.id || !visibleIds.has(option.id)),
+      locked: Boolean(session.saved || checked.has(entry.id) || session.setLogs?.[entry.id]?.length),
+    }];
+  });
   const done = list.filter((x) => checked.has(x.id)).length;
   const pct = list.length ? Math.round((done / list.length) * 100) : 0;
   const d = new Date(`${curDate}T12:00:00`);
@@ -146,6 +159,40 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
         <div className="notice">
           <b>Viaje con bandas · {session.programTitle?.slice(TRAVEL_TITLE.length + 3) ?? travelDay.label}</b>
           <p>{TRAVEL_RULE}</p>
+          {travelVariantSlots.length > 0 && (
+            <details className="travel-variants" data-testid="travel-variants">
+              <summary>Variantes opcionales · reemplazar un ejercicio</summary>
+              <p>Elegí una variante para sustituir ese ejercicio y mantener la cantidad del día.</p>
+              {travelVariantSlots.map(slot => {
+                const controlId = `travel-variant-${slot.family}-${slot.id}`;
+                return (
+                  <div className="field travel-variant" key={slot.id}>
+                    <label htmlFor={controlId}>{slot.label}</label>
+                    <select id={controlId} aria-label={slot.label} aria-describedby={`${controlId}-note`}
+                      data-testid={`travel-variant-${slot.family}`} value={slot.id} disabled={slot.locked}
+                      onChange={event => {
+                        const replacement = event.target.value;
+                        if (!slot.locked && replacement !== slot.id && slot.options.some(option => option.id === replacement)) {
+                          ctx.editExercise({ type: 'replace', id: slot.id, replacement });
+                        }
+                      }}>
+                      {slot.options.map(option => (
+                        <option key={option.id} value={option.id}>
+                          {allEx[option.id]?.name ?? option.label}{allEx[option.id]?.level === 'Avanzado' ? ' · Avanzado opcional' : ''}
+                        </option>
+                      ))}
+                    </select>
+                    <p id={`${controlId}-note`}>
+                      {slot.locked ? 'Este ejercicio ya tiene registros o la sesión está guardada; la variante se conserva.'
+                        : slot.family === 'glute' ? 'Single leg hip thrust requiere un banco firme. Si no tenés, elegí Quadruped kickback.'
+                        : slot.family === 'core' ? 'Las opciones avanzadas son voluntarias y reemplazan solo este ejercicio. Dead Bug es la alternativa más simple.'
+                        : 'Hams bridge steps puede reemplazar al curl con banda, sin sumar otro ejercicio.'}
+                    </p>
+                  </div>
+                );
+              })}
+            </details>
+          )}
           {curDate === today && canRestoreBandBase(session) && (
             <button className="btn btn-soft" disabled={loadingTravel} onClick={() => void loadTravelToday()}>
               Restaurar base con bandas
@@ -185,7 +232,7 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
             ))}
           </div>
           <div className="meta">
-            <span>⏱ <b>{session.selectedExercises !== undefined || session.programmed?.length ? 'A tu ritmo' : format.duration}</b></span>
+            <span>⏱ <b>{travelDay ? list.length > 5 ? '≈30–35 min + extras' : '≈30–35 min' : session.selectedExercises !== undefined || session.programmed?.length ? 'A tu ritmo' : format.duration}</b></span>
             <span>◎ <b>{list.length} ejercicios</b></span>
             <span><b>{displayedGroups.length}</b> grupos</span>
           </div>

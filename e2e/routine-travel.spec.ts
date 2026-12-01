@@ -75,7 +75,7 @@ test('both new band exercises appear in the scheduled week and have full catalog
   for (const [date, name] of exercises) {
     await plan.click();
     await page.locator('.routine-session', { hasText: date }).click();
-    await expect(page.locator('#view-today').getByText(name, { exact: true })).toBeVisible();
+    await expect(page.locator('#view-today .ex .nm').getByText(name, { exact: true })).toBeVisible();
   }
   await page.locator('.nav button', { hasText: 'Biblioteca' }).click();
   for (const [, name] of exercises) {
@@ -107,7 +107,7 @@ test('loading travel bands replaces an untouched Tuesday created by the automati
   await plan.click();
   await expect(page.getByText('Sesiones de viaje cargadas', { exact: true })).toBeVisible();
   await tuesday.click();
-  await expect(page.locator('#view-today').getByText('Curl de isquios sentado con banda', { exact: true })).toBeVisible();
+  await expect(page.locator('#view-today .ex .nm').getByText('Curl de isquios sentado con banda', { exact: true })).toBeVisible();
   await expect(page.locator('#view-today').getByText('Extensión de cuádriceps en máquina', { exact: true })).toHaveCount(0);
 });
 

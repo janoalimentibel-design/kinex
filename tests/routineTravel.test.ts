@@ -81,7 +81,7 @@ test('new band exercises update intact sessions on their actual dates while pres
   const back = before.sessions['2026-12-04'];
   const shiftedLegs = {
     ...legs, date: '2026-12-02',
-    selectedExercises: legs.selectedExercises?.map(id => id === 'seated_band_leg_curl' ? 'tke' : id),
+    selectedExercises: ['sit_to_stand', 'glute_bridge', 'standing_calf_raise', 'tke', 'dead_bug'],
   };
   const startedBack = {
     ...back, selectedExercises: back.selectedExercises?.map(id => id === 'supine_band_pullover' ? 'pull_apart_back' : id),

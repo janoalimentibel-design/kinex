@@ -146,6 +146,12 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
         <div className="suggestion-card">
           <h3>Viaje con bandas · 30 nov – 6 dic</h3>
           <p>Cinco sesiones de 30–35 minutos. Si se te pasa un día, las pendientes se corren en orden. Los días editados o con registros se conservan; si ocupan una fecha, el bloque de viaje pasa al próximo día libre.</p>
+          <details className="travel-plan-changes">
+            <summary>Ejercicios nuevos y alternativas</summary>
+            <p>Primer día de piernas: Banded squat + lateral leg sustituye a Sit-to-Stand y Single leg hip thrust al puente de glúteos. Segundo día: Split stance deadlift sustituye al puente y Flutter kicks a Bird Dog.</p>
+            <p>En Hoy podés cambiar el hip thrust por Quadruped kickback si no tenés un banco firme, o el curl sentado por Hams bridge steps. Side kick through, Bumper dead bug y Alt tuck ups son opciones avanzadas para sustituir el lugar de Flutter kicks; Dead Bug queda como alternativa más simple.</p>
+            <p>Las variantes cambian un solo ejercicio. Si hacés cuatro de las cinco sesiones, continuá con la pendiente antes de repetir un bloque.</p>
+          </details>
           {plan.routineRevision !== TRAVEL_ID && <ul>{TRAVEL_DAYS.map(day => <li key={day.date}>{new Date(day.date + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long" })} · {day.label}</li>)}</ul>}
           <p>{TRAVEL_RULE}</p>
           <button className="btn btn-primary" disabled={loadingRoutine} onClick={() => void loadReviewed()}>

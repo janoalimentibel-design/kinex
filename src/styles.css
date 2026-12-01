@@ -218,6 +218,9 @@ body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 .sheet-close svg{width:18px;height:18px}.sheet-toolbar+.grip{margin-top:-31px;margin-bottom:26px;pointer-events:none}
 /* WebKit native selects need an explicit height to retain a touch target. */
 .appearance-panel select{height:44px}
+.travel-variant select{min-width:0;max-width:100%;height:44px;font-size:16px}
+.travel-variant select:disabled{opacity:.65}
+.travel-plan-changes summary,.travel-variants summary{min-height:44px;padding:10px 0;cursor:pointer}
 /* v3.48: independent watch totals, with contextual delivery after form save. */
 #activity-log{scroll-margin-top:88px;outline-offset:3px}
 .day-sync-status{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;font-size:13px;line-height:1.5}
