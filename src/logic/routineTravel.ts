@@ -1,7 +1,7 @@
 import type { AppData } from '../db/bootstrap';
 import type { GroupId, Session } from '../db/schema';
 import { CATALOG } from '../data/exercises';
-import { completedIds, hasActivity } from './activity';
+import { activityGroups, completedIds, hasActivity } from './activity';
 import { isUntouchedAutomaticDraft } from './pendingCorePreferences';
 import { buildExerciseList, createSession, isoDate } from './session';
 
@@ -11,7 +11,8 @@ const TWO_NEW_BANDS_TRAVEL_ID = '2026-11-30-bandas-r3';
 const BACK_AND_CHEST_TRAVEL_ID = '2026-11-30-bandas-r4';
 const REQUESTED_EXERCISES_TRAVEL_ID = '2026-11-30-bandas-r5';
 const PENDING_SLOTS_TRAVEL_ID = '2026-11-30-bandas-r6';
-export const TRAVEL_ID = '2026-11-30-bandas-r7';
+const AUTOMATIC_HOME_TRAVEL_ID = '2026-11-30-bandas-r7';
+export const TRAVEL_ID = '2026-11-30-bandas-r8';
 export const TRAVEL_START = '2026-11-30';
 export const TRAVEL_END = '2026-12-06';
 const HOME_OBJECTIVE = 'Cinco sesiones de 30–35 min con tus pesas y bandas. Hoy abre automáticamente el siguiente bloque pendiente, sin banco ni máquinas. Los días realizados se conservan.';
@@ -311,10 +312,42 @@ function useHomeEquipment(data: AppData, today: string): AppData {
   return changed ? { ...data, sessions } : data;
 }
 
+/** Prioritize the requested direct biceps work before a second chest block.
+ * Only actual activity this week counts; titles and pending selections do not.
+ * Swap only intact application blocks, retaining every manual/started date.
+ */
+function prioritizePendingBiceps(data: AppData, today: string): AppData {
+  const monday = new Date(`${today}T12:00:00`);
+  monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
+  const start = isoDate(monday);
+  const all = { ...CATALOG, ...data.custom };
+  const performed = new Set(Object.values(data.sessions).flatMap(session =>
+    session.date >= start && session.date < today ? activityGroups(session, all) : []));
+  if (!performed.has('pecho') || performed.has('bicep')) return data;
+
+  const pending = Object.values(data.sessions).filter(session => {
+    const day = travelDayFor(session);
+    return session.date >= today && day && !hasSessionRecord(session) && !session.manuallyEdited &&
+      session.programmed === undefined && !session.exerciseLog?.length &&
+      !Object.keys(session.completed).length && !Object.keys(session.setLogs ?? {}).length &&
+      !session.extras.length && !Object.keys(session.replacements).length &&
+      session.selectedExercises?.length === day.ids.length &&
+      session.selectedExercises.every((id, index) => id === day.ids[index]);
+  }).sort((a, b) => a.date.localeCompare(b.date));
+  const chest = pending.find(session => travelDayFor(session)?.label === 'Pecho, hombros y tríceps');
+  const biceps = pending.find(session => travelDayFor(session)?.label === 'Espalda y bíceps');
+  if (!chest || !biceps || chest.date >= biceps.date) return data;
+  return { ...data, sessions: {
+    ...data.sessions,
+    [chest.date]: { ...biceps, date: chest.date },
+    [biceps.date]: { ...chest, date: biceps.date },
+  } };
+}
+
 /** Open the specific home routine automatically, including on days left blank by the old calendar. */
 export function prepareHomeTravelToday(data: AppData, today: string): AppData {
   if (!isHomeTravelRoutine(data) || today < TRAVEL_START) return data;
-  data = useHomeEquipment(data, today);
+  data = prioritizePendingBiceps(useHomeEquipment(data, today), today);
   const obsolete = Object.values(data.sessions).filter(session => session.date >= today && session.date <= TRAVEL_END && isUntouchedAutomaticDraft(session));
   if (obsolete.length) {
     const sessions = { ...data.sessions };
@@ -351,7 +384,7 @@ export function applyTravelRoutine(data: AppData, today: string, force = false):
     return prepareHomeTravelToday(reconcileTravelDrafts(updateRequestedTravel(updateMondayTravel(updateFiveDayTravel(data)), today), today), today);
   }
   if (revision === TWO_NEW_BANDS_TRAVEL_ID) return prepareHomeTravelToday(reconcileTravelDrafts(updateRequestedTravel(updateMondayTravel(data), today), today), today);
-  if ([BACK_AND_CHEST_TRAVEL_ID, REQUESTED_EXERCISES_TRAVEL_ID, PENDING_SLOTS_TRAVEL_ID, TRAVEL_ID].includes(revision)) {
+  if ([BACK_AND_CHEST_TRAVEL_ID, REQUESTED_EXERCISES_TRAVEL_ID, PENDING_SLOTS_TRAVEL_ID, AUTOMATIC_HOME_TRAVEL_ID, TRAVEL_ID].includes(revision)) {
     return prepareHomeTravelToday(reconcileTravelDrafts(updateRequestedTravel(data, today), today), today);
   }
   const upgrading = revision === PREVIOUS_TRAVEL_ID;
