@@ -1,36 +1,40 @@
 import type { AppData } from '../db/bootstrap';
 import type { GroupId, Session } from '../db/schema';
-import { hasActivity } from './activity';
+import { CATALOG } from '../data/exercises';
+import { completedIds, hasActivity } from './activity';
 import { isUntouchedAutomaticDraft } from './pendingCorePreferences';
-import { createSession, isoDate } from './session';
+import { buildExerciseList, createSession, isoDate } from './session';
 
 const PREVIOUS_TRAVEL_ID = '2026-11-30-bandas-r1';
 const FIVE_DAY_TRAVEL_ID = '2026-11-30-bandas-r2';
 const TWO_NEW_BANDS_TRAVEL_ID = '2026-11-30-bandas-r3';
 const BACK_AND_CHEST_TRAVEL_ID = '2026-11-30-bandas-r4';
-export const TRAVEL_ID = '2026-11-30-bandas-r5';
+const REQUESTED_EXERCISES_TRAVEL_ID = '2026-11-30-bandas-r5';
+const PENDING_SLOTS_TRAVEL_ID = '2026-11-30-bandas-r6';
+export const TRAVEL_ID = '2026-11-30-bandas-r7';
 export const TRAVEL_START = '2026-11-30';
 export const TRAVEL_END = '2026-12-06';
+const HOME_OBJECTIVE = 'Cinco sesiones de 30–35 min con tus pesas y bandas. Hoy abre automáticamente el siguiente bloque pendiente, sin banco ni máquinas. Los días realizados se conservan.';
 
 export function isTravelWeek(date: string) {
   return date >= TRAVEL_START && date <= TRAVEL_END;
 }
 const MONDAY_TRAVEL = {
   date: TRAVEL_START, label: 'Espalda y pecho', groups: ['espalda', 'pecho'] satisfies GroupId[],
-  ids: ['band_row', 'band_press', 'pull_apart_back', 'incline_pushup'], gym: 'chest_supported_db_row',
+  ids: ['band_row', 'band_press', 'pull_apart_back', 'pushup'], gym: 'chest_supported_db_row',
   home: { base: 'band_row', kettlebell: 'supported_kettlebell_row' },
 };
 export const TRAVEL_DAYS = [
   MONDAY_TRAVEL,
   { date: '2026-12-01', label: 'Piernas y core', groups: ['pierna', 'core'],
-    ids: ['banded_squat_lateral_leg', 'single_leg_hip_thrust', 'standing_calf_raise', 'seated_band_leg_curl', 'dead_bug'], gym: 'leg_press_incline',
+    ids: ['banded_squat_lateral_leg', 'quadruped_kickback', 'standing_calf_raise', 'hams_bridge_steps', 'dead_bug'], gym: 'leg_press_incline',
     home: { base: 'banded_squat_lateral_leg', kettlebell: 'kettlebell_sit_to_stand' } },
   { date: '2026-12-03', label: 'Pecho, hombros y tríceps', groups: ['pecho', 'hombro'],
-    ids: ['band_press', 'band_sh_press', 'incline_pushup', 'lat_raise_band', 'pressdown_band'], gym: 'dumbbell_floor_press' },
+    ids: ['band_press', 'band_sh_press', 'pushup', 'lat_raise_band', 'close_band'], gym: 'dumbbell_floor_press' },
   { date: '2026-12-04', label: 'Espalda y bíceps', groups: ['espalda', 'bicep'],
-    ids: ['supine_row_band', 'hammer_band', 'face_pull', 'supine_band_pullover', 'alt_curl_band'], gym: 'cable_low_row' },
+    ids: ['band_row', 'hammer_band', 'pull_apart_back', 'alt_curl_band'], gym: 'cable_low_row' },
   { date: '2026-12-06', label: 'Piernas y estabilidad', groups: ['pierna', 'core'],
-    ids: ['lunge_back_assist', 'split_stance_deadlift', 'standing_calf_raise', 'pallof', 'flutter_kicks'], gym: 'lying_leg_curl' },
+    ids: ['lunge_back_assist', 'split_stance_deadlift', 'standing_calf_raise', 'side_plank', 'flutter_kicks'], gym: 'lying_leg_curl' },
 ] satisfies { date: string; label: string; groups: GroupId[]; ids: string[]; gym: string; home?: { base: string; kettlebell: string } }[];
 
 // Frozen r3/r4 bases identify application-created selections and retain the
@@ -65,7 +69,7 @@ const TRAVEL_VARIANTS: Record<string, { id: string; label: string }[][]> = {
 };
 
 export const TRAVEL_TITLE = 'Viaje · Semana con bandas';
-export const TRAVEL_RULE = 'Hacé 4–5 minutos de entrada en calor y una serie fácil para probar. En los ejercicios de tres series, terminá cada serie con 2–3 repeticiones en reserva si el movimiento se siente bien. En los otros dejá 3–4. Si aumenta el dolor durante la sesión o quedás peor al día siguiente, bajá la tensión o el recorrido y omití el ejercicio si sigue molestando. Usá un anclaje firme y una banda en buen estado.';
+export const TRAVEL_RULE = 'Hacé 4–5 minutos de entrada en calor y una serie fácil para probar. En los ejercicios de tres series, terminá cada serie con 2–3 repeticiones en reserva si el movimiento se siente bien. En los otros dejá 3–4. Si aumenta el dolor durante la sesión o quedás peor al día siguiente, bajá la tensión o el recorrido y omití el ejercicio si sigue molestando. Revisá el estado de la banda y que quede bien sujeta antes de empezar.';
 
 export function travelDayFor(session: Session) {
   if (session.programTitle === travelTitle('Remo, pecho y core')) return MONDAY_TRAVEL;
@@ -103,7 +107,7 @@ export function travelPrescription(session: Session, id: string) {
   if (!day) return undefined;
   const baseId = day.home?.kettlebell === id ? day.home.base : id;
   if (!travelIds(day).has(id)) return undefined;
-  const main = day.home?.kettlebell === id || (LEGACY_TRAVEL_IDS[day.label] ?? day.ids).slice(0, 2).includes(baseId);
+  const main = day.home?.kettlebell === id || ((LEGACY_TRAVEL_IDS[day.label] ?? []).slice(0, 2).includes(baseId) || day.ids.slice(0, 2).includes(baseId));
   const requested: Record<string, { sets: string; reps: string; rest: string; instruction: string }> = {
     banded_squat_lateral_leg: { sets: '3', reps: '6–8 c/lado', rest: '75–90s',
       instruction: 'Minibanda por encima de las rodillas: una sentadilla y una elevación lateral cuentan como una repetición de ese lado. Alterná sin inclinar el tronco. Si no tenés minibanda, elegí la variante con pesa rusa o sentarte y levantarte de una silla firme.' },
@@ -126,12 +130,15 @@ export function travelPrescription(session: Session, id: string) {
   };
   if (requested[id]) return requested[id];
   const reps: Record<string, string> = {
-    seated_band_leg_curl: '10–15 c/lado', pallof: '8–10 c/lado', dead_bug: '6–8 c/lado', bird_dog: '6–8 c/lado',
+    side_plank: '15–25s c/lado', close_band: '10–15', seated_band_leg_curl: '10–15 c/lado', pallof: '8–10 c/lado', dead_bug: '6–8 c/lado', bird_dog: '6–8 c/lado',
     supported_kettlebell_row: '8–12 c/lado', kettlebell_sit_to_stand: '8–12',
     standing_calf_raise: '12–15', sit_to_stand: '8–12', incline_pushup: '8–12',
     pull_apart_back: '12–15', face_pull: '12–15', lat_raise_band: '12–15',
   };
   const instructions: Record<string, string> = {
+    band_row: 'Sentate en el suelo y pasá la banda por las plantas de los pies, con calzado y sin soltarla hacia la cara. Remá sin balancear el torso; no requiere banco ni un anclaje de gimnasio.',
+    close_band: 'Pasá la banda por la espalda y empujá al frente con las manos cercanas y los codos junto al cuerpo. La banda se sostiene con el cuerpo, sin polea ni anclaje alto.',
+    side_plank: 'Apoyá el antebrazo bajo el hombro y empezá con las rodillas flexionadas si necesitás una palanca corta. Mantené la pelvis alineada y respiraciones tranquilas.',
     glute_bridge: 'Si tenés una minibanda, ponela por encima de las rodillas y mantené una presión suave hacia afuera durante el puente. Terminá con las costillas quietas y sin arquear la espalda.',
     sit_to_stand: 'Usá una silla firme. Ajustá la altura y el recorrido a lo que tolere la rodilla. Bajá en 2–3 segundos.',
     lunge_back_assist: 'Sujetate de un apoyo fijo y usá un paso y recorrido cómodos. Si la rodilla molesta, cambiá por sentarte y levantarte de una silla firme.',
@@ -189,28 +196,66 @@ function updateFiveDayTravel(data: AppData) {
   return { ...data, sessions, plan: { ...data.plan, routineRevision: TRAVEL_ID } };
 }
 
-/** Replace only intact published selections, including overdue unstarted work. */
-function updateRequestedTravel(data: AppData): AppData {
+/** Recognize published slots without reintroducing deliberately removed ones. */
+function isLegacyTravelSelection(ids: string[], day: typeof TRAVEL_DAYS[number]): boolean {
+  const slots = day.label === 'Piernas y core'
+    ? [
+      ['sit_to_stand', 'kettlebell_sit_to_stand', 'banded_squat_lateral_leg'],
+      ['glute_bridge', 'single_leg_hip_thrust', 'quadruped_kickback'], ['standing_calf_raise'], ['seated_band_leg_curl', 'hams_bridge_steps'], ['dead_bug'],
+    ]
+    : [
+      ['lunge_back_assist'], ['glute_bridge', 'split_stance_deadlift'], ['standing_calf_raise'],
+      ['pallof'], ['bird_dog', 'flutter_kicks'],
+    ];
+  if (new Set(ids).size !== ids.length) return false;
+  let previous = -1;
+  for (const id of ids) {
+    if (id === day.gym) continue;
+    const slot = slots.findIndex(options => options.includes(id));
+    if (slot === -1 || slot <= previous) return false;
+    previous = slot;
+  }
+  return true;
+}
+
+/** Repair known legacy slots; unrelated choices and all recorded data stay intact. */
+function updateRequestedTravel(data: AppData, today: string): AppData {
   const sessions = { ...data.sessions };
+  const all = { ...CATALOG, ...data.custom };
   let changed = false;
   for (const session of Object.values(sessions)) {
-    const day = travelDayFor(session);
+    if (session.date < today || session.saved || session.planner?.locked || session.programmed !== undefined ||
+        session.selectedExercises === undefined) continue;
+    const ids = buildExerciseList(session, all, data.sessions, new Date(`${today}T12:00:00`)).map(entry => entry.id);
+    let day = travelDayFor(session);
+    // The user's legacy kettlebell selection can predate the travel title.
+    // Its four-leg fingerprint is deliberately narrower than a generic leg day.
+    if (!day && session.date === today && session.programTitle === undefined && session.groups.includes('pierna') &&
+        ['kettlebell_sit_to_stand', 'glute_bridge', 'standing_calf_raise', 'seated_band_leg_curl'].every(id => ids.includes(id))) {
+      day = TRAVEL_DAYS.find(candidate => candidate.label === 'Piernas y core');
+    }
     if (!day || !['Piernas y core', 'Piernas y estabilidad'].includes(day.label)) continue;
-    // A preloaded selectedExercises array is the published base, not a manual
-    // choice. Every other sign of interaction keeps the entire session intact.
-    if (hasSessionRecord(session) || session.manuallyEdited || session.programmed !== undefined ||
-        session.exerciseLog?.length || session.extras.length || Object.keys(session.replacements).length ||
-        Object.keys(session.completed).length || Object.keys(session.setLogs ?? {}).length || session.planner ||
-        session.trainingCaloriesIncludeAerobic !== undefined || session.mode !== 'mix' || session.format !== 'ext' ||
-        session.groups.join(',') !== day.groups.join(',')) continue;
-    const previousIds = LEGACY_TRAVEL_IDS[day.label];
-    if (session.selectedExercises?.length !== previousIds.length ||
-        !previousIds.every((id, index) => session.selectedExercises?.[index] === id)) continue;
-    sessions[session.date] = { ...session, selectedExercises: [...day.ids] };
+    // The old sit-to-stand → kettlebell swap is known. New-base replacements
+    // are intentional choices/regressions and must never be repaired away.
+    if (Object.entries(session.replacements).some(([from, to]) =>
+      from !== 'sit_to_stand' || to !== 'kettlebell_sit_to_stand') ||
+      session.extras.some(id => id !== day.gym) || !isLegacyTravelSelection(ids, day)) continue;
+    const recorded = new Set([
+      ...completedIds(session),
+      ...Object.entries(session.setLogs ?? {}).filter(([, sets]) => sets.length > 0).map(([id]) => id),
+    ]);
+    const replacements: Record<string, string> = day.label === 'Piernas y core'
+      ? { sit_to_stand: 'banded_squat_lateral_leg', glute_bridge: 'quadruped_kickback', single_leg_hip_thrust: 'quadruped_kickback', seated_band_leg_curl: 'hams_bridge_steps' }
+      : { glute_bridge: 'split_stance_deadlift', bird_dog: 'flutter_kicks' };
+    const selectedExercises = ids.map(id => recorded.has(id) ? id : replacements[id] ?? id);
+    if (selectedExercises.every((id, index) => id === ids[index])) continue;
+    const programTitle = session.programTitle === undefined && session.groups.join(',') === day.groups.join(',')
+      ? travelTitle(day.label) : session.programTitle;
+    sessions[session.date] = { ...session, selectedExercises, programTitle };
     changed = true;
   }
   return changed || data.plan.routineRevision !== TRAVEL_ID
-    ? { ...data, sessions, plan: { ...data.plan, routineRevision: TRAVEL_ID } }
+    ? { ...data, sessions, plan: { ...data.plan, routineRevision: TRAVEL_ID, ...(data.plan.objective.includes('Si hay gimnasio') ? { objective: HOME_OBJECTIVE } : {}) } }
     : data;
 }
 
@@ -234,14 +279,81 @@ function updateMondayTravel(data: AppData) {
   return { ...data, sessions, plan: { ...data.plan, routineRevision: TRAVEL_ID } };
 }
 
+
+export function isHomeTravelRoutine(data: AppData): boolean {
+  return data.plan.routineRevision?.startsWith('2026-11-30-bandas-r') ?? false;
+}
+
+export function hasRecordedTravelWork(session: Session): boolean {
+  return session.saved || completedIds(session).length > 0 || Boolean(session.planner?.locked) ||
+    Object.values(session.setLogs ?? {}).some(sets => sets.length > 0);
+}
+
+/** Keep the confirmed equipment in pending blocks, without changing performed work. */
+function useHomeEquipment(data: AppData, today: string): AppData {
+  const sessions = { ...data.sessions };
+  let changed = false;
+  for (const session of Object.values(sessions)) {
+    const day = travelDayFor(session);
+    if (!day || session.date < today || hasRecordedTravelWork(session)) continue;
+    const ids = session.selectedExercises;
+    const previousRequested: Record<string, string[]> = {
+      'Piernas y core': ['banded_squat_lateral_leg', 'single_leg_hip_thrust', 'standing_calf_raise', 'seated_band_leg_curl', 'dead_bug'],
+      'Piernas y estabilidad': ['lunge_back_assist', 'split_stance_deadlift', 'standing_calf_raise', 'pallof', 'flutter_kicks'],
+    };
+    const candidates = [LEGACY_TRAVEL_IDS[day.label], previousRequested[day.label]].filter(Boolean);
+    if (!ids || !candidates.some(previous => ids.length === previous.length && ids.every((id, index) => id === previous[index]))) continue;
+    const selectedExercises = [...day.ids];
+    if (selectedExercises.length === ids.length && selectedExercises.every((id, index) => id === ids[index])) continue;
+    sessions[session.date] = { ...session, selectedExercises };
+    changed = true;
+  }
+  return changed ? { ...data, sessions } : data;
+}
+
+/** Open the specific home routine automatically, including on days left blank by the old calendar. */
+export function prepareHomeTravelToday(data: AppData, today: string): AppData {
+  if (!isHomeTravelRoutine(data) || today < TRAVEL_START) return data;
+  data = useHomeEquipment(data, today);
+  const obsolete = Object.values(data.sessions).filter(session => session.date >= today && session.date <= TRAVEL_END && isUntouchedAutomaticDraft(session));
+  if (obsolete.length) {
+    const sessions = { ...data.sessions };
+    for (const session of obsolete) delete sessions[session.date];
+    data = { ...data, sessions };
+  }
+  const existing = data.sessions[today];
+  if (existing && (travelDayFor(existing) || hasRecordedTravelWork(existing))) return data;
+  const pending = Object.values(data.sessions)
+    .filter(session => travelDayFor(session) && !hasSessionRecord(session))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (!pending.length) return data;
+  const sessions = { ...data.sessions };
+  for (const session of pending) delete sessions[session.date];
+  let date = today;
+  for (const pendingSession of pending) {
+    while (sessions[date] && date !== today && !isUntouchedAutomaticDraft(sessions[date])) date = nextDate(date);
+    const moved = pendingSession.date === date ? pendingSession : { ...pendingSession, date };
+    sessions[date] = date === today && existing ? {
+      ...existing, ...moved,
+      metrics: existing.metrics, checkin: existing.checkin,
+      ...(existing.gymMinutes !== undefined ? { gymMinutes: existing.gymMinutes } : {}),
+      ...(existing.trainingCalories !== undefined ? { trainingCalories: existing.trainingCalories } : {}),
+      ...(existing.aerobicActivities ? { aerobicActivities: existing.aerobicActivities } : {}),
+    } : moved;
+    date = nextDate(date);
+  }
+  return { ...data, sessions };
+}
+
 export function applyTravelRoutine(data: AppData, today: string, force = false): AppData {
   const revision = data.plan.routineRevision ?? '';
   if (revision === FIVE_DAY_TRAVEL_ID) {
-    return reconcileTravelDrafts(updateRequestedTravel(updateMondayTravel(updateFiveDayTravel(data))), today);
+    return prepareHomeTravelToday(reconcileTravelDrafts(updateRequestedTravel(updateMondayTravel(updateFiveDayTravel(data)), today), today), today);
   }
-  if (revision === TWO_NEW_BANDS_TRAVEL_ID) return reconcileTravelDrafts(updateRequestedTravel(updateMondayTravel(data)), today);
-  if (revision === BACK_AND_CHEST_TRAVEL_ID) return reconcileTravelDrafts(updateRequestedTravel(data), today);
-  if (revision === TRAVEL_ID) return reconcileTravelDrafts(data, today);
+  if (revision === TWO_NEW_BANDS_TRAVEL_ID) return prepareHomeTravelToday(reconcileTravelDrafts(updateRequestedTravel(updateMondayTravel(data), today), today), today);
+  if ([BACK_AND_CHEST_TRAVEL_ID, REQUESTED_EXERCISES_TRAVEL_ID, PENDING_SLOTS_TRAVEL_ID, TRAVEL_ID].includes(revision)) {
+    return prepareHomeTravelToday(reconcileTravelDrafts(updateRequestedTravel(data, today), today), today);
+  }
   const upgrading = revision === PREVIOUS_TRAVEL_ID;
   if ((!force && !upgrading) || today < '2026-11-28' || today > TRAVEL_END ||
       (/^\d{4}-\d{2}-\d{2}/.test(revision) && revision.slice(0, 10) > TRAVEL_START)) return data;
@@ -271,7 +383,7 @@ export function applyTravelRoutine(data: AppData, today: string, force = false):
     plan: {
       ...data.plan, routineRevision: TRAVEL_ID, reviewedWeek: TRAVEL_START, week: '30 nov – 6 dic',
       focus: 'Mantener fuerza durante el viaje', secondary: 'Espalda · bandas · core',
-      objective: 'Cinco sesiones de 30–35 min. Si se te pasa un día, las sesiones pendientes se corren en orden. Si hay gimnasio, podés sumar un ejercicio de pesas al día.',
+      objective: HOME_OBJECTIVE,
       notes: TRAVEL_RULE,
     },
   };
@@ -314,7 +426,7 @@ export function useTravelBlockToday(data: AppData, today: string): AppData {
     .filter(session => session.date > today && travelDayFor(session) && !hasSessionRecord(session))
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   const day = next && travelDayFor(next);
-  if (!day || day.date > today) return data;
+  if (!day) return data;
 
   const sessions = { ...data.sessions, [today]: { ...next, date: today } };
   delete sessions[next.date];

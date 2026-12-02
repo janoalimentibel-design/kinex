@@ -1018,11 +1018,16 @@ export const REAL_IMAGES: Record<string, ExerciseImages> = {
     },
   },
   band_row: {
-    thumb: './assets/exercises/band-row/thumb.webp',
+    thumb: './assets/exercises/seated-band-row-feet-v369/thumb.webp',
     phases: {
-      Inicio: './assets/exercises/band-row/inicio.webp',
-      Medio: './assets/exercises/band-row/medio.webp',
-      Final: './assets/exercises/band-row/final.webp',
+      Inicio: './assets/exercises/seated-band-row-feet-v369/inicio.webp',
+      Medio: './assets/exercises/seated-band-row-feet-v369/medio.webp',
+      Final: './assets/exercises/seated-band-row-feet-v369/final.webp',
+    },
+    instructions: {
+      Inicio: 'Sentate en el suelo, con la banda alrededor del centro de ambas suelas y las rodillas algo flexionadas. Sostené los extremos con tensión suave.',
+      Medio: 'Llevá los codos cerca del cuerpo y las manos hacia la cintura, sin balancearte.',
+      Final: 'Terminá con las manos cerca de las costillas y los hombros bajos. Volvé despacio, manteniendo los pies firmes.',
     },
   },
   incline_pushup: {

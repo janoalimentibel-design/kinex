@@ -1,4 +1,4 @@
-import { TRAVEL_RULE, TRAVEL_TITLE, canRestoreBandBase, isTravelWeek, travelDayFor, travelExerciseVariants, travelPrescription } from '../logic/routineTravel';
+import { TRAVEL_RULE, TRAVEL_TITLE, canRestoreBandBase, isTravelWeek, isHomeTravelRoutine, hasRecordedTravelWork, travelDayFor, travelExerciseVariants, travelPrescription } from '../logic/routineTravel';
 import { RETIRED_EXERCISES } from '../data/gym';
 import ActivityLog from './ActivityLog';
 import { NOV16_DAYS, NOV16_ID, nov16Prescription } from '../logic/routineNov16';
@@ -59,7 +59,9 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
   const [openEx, setOpenEx] = useState<Record<string, boolean>>({});
   useEffect(() => setOpenEx({}), [curDate]);
 
-  const list = buildExerciseList(session, allEx, data.sessions);
+  const homeRoutine = isHomeTravelRoutine(data) && curDate >= '2026-11-30';
+  const unassignedHomeDay = homeRoutine && !travelDayFor(session) && !hasRecordedTravelWork(session);
+  const list = unassignedHomeDay ? [] : buildExerciseList(session, allEx, data.sessions);
   const travelDay = travelDayFor(session);
   const gymId = travelDay?.gym;
   const home = travelDay?.home;
@@ -146,7 +148,7 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
       {!travelDay && session.programTitle?.startsWith('Próxima semana · ') && (
         <div className="notice"><b>Borrador automático.</b> {session.programTitle}</div>
       )}
-      {!travelDay && curDate === today && isTravelWeek(today) && (
+      {!travelDay && !homeRoutine && curDate === today && isTravelWeek(today) && (
         <div className="notice">
           <b>Viaje con bandas</b>
           <p>Abrí tu bloque de viaje desde acá. Si este día tiene registros, se conservan y se abre el próximo bloque disponible.</p>
@@ -198,7 +200,7 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
               Restaurar base con bandas
             </button>
           )}
-          {switchHome && (
+          {switchHome && !homeRoutine && (
             <button className="btn btn-soft" onClick={() => ctx.editExercise({
               type: 'replace', id: activeHome,
               replacement: activeHome === home.kettlebell ? home.base : home.kettlebell,
@@ -206,7 +208,7 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
               {activeHome === home.kettlebell ? 'Volver al ejercicio base' : 'Cambiar a pesa rusa · ' + allEx[home.kettlebell].name}
             </button>
           )}
-          {gymId && !list.some(entry => entry.id === gymId) && (
+          {!homeRoutine && gymId && !list.some(entry => entry.id === gymId) && (
             <button className="btn btn-soft" disabled={session.saved}
               onClick={() => ctx.editExercise({ type: 'add', id: gymId })}>
               Tengo gimnasio · sumar {allEx[gymId]?.name}
@@ -221,7 +223,12 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
           <button className="btn btn-soft" onClick={() => ctx.setView('plan')}>Ver semana suave</button>
         </div>
       )}
-      <div>
+      {unassignedHomeDay && <div className="notice" data-testid="home-routine-rest">
+        <b>Rutina con tus pesas y bandas</b>
+        <p>No queda un bloque pendiente para este día. Se conserva el orden de la rutina; no se generan ejercicios de gimnasio.</p>
+        <button className="btn btn-soft" onClick={() => ctx.setView('plan')}>Ver mi rutina</button>
+      </div>}
+      {!unassignedHomeDay && <div>
         <div className="dayhead">
           <div className="dlabel">{`${DIAS[d.getDay()]} ${d.getDate()} ${MES[d.getMonth()]} · ${data.plan.week || 'Semana 1'} · ${data.plan.focus || 'Fuerza'}`}</div>
           {session.programTitle && curDate >= today && <div className="program-title">{session.programTitle}</div>}
@@ -238,6 +245,7 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
           </div>
         </div>
 
+        {!homeRoutine && <>
         <p className="sh-sub">Al cambiar de formato se conservan tus ejercicios elegidos. Si cambiás un músculo, se conservan los del músculo que sigue. Lo ya realizado queda en Historial.</p>
         <div className="segwrap">
           <div className="seglabel">Formato</div>
@@ -276,8 +284,9 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
           </div>
         </div>
 
+        </>}
         <div className="actions">
-          <button className="btn btn-ghost" onClick={() => ctx.setModal({ type: 'combo' })}>☰ Cambiar grupos</button>
+          {!homeRoutine && <button className="btn btn-ghost" onClick={() => ctx.setModal({ type: 'combo' })}>☰ Cambiar grupos</button>}
           <button className="btn btn-ghost" onClick={() => ctx.setModal({ type: 'saveSession' })}>Sensaciones y notas</button>
           <button className="btn btn-ghost" onClick={() => ctx.setModal({ type: 'revisions' })}>Deshacer / versiones del día</button>
         </div>
@@ -329,7 +338,7 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
             );
           })}
         </div>
-      </div>
+      </div>}
       <ActivityLog key={curDate} ctx={ctx} />
     </>
   );

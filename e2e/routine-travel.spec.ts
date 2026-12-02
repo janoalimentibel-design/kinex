@@ -2,28 +2,17 @@ import { expect, test } from '@playwright/test';
 
 test.use({ serviceWorkers: 'block' });
 
-test('loads the travel week and adds the optional gym exercise once', async ({ page }) => {
+test('loads the fixed home week without gym or bench additions', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-28T12:00:00') });
   await page.goto('/');
   await page.locator('.nav button', { hasText: 'Plan' }).click();
   await page.getByRole('button', { name: 'Cargar semana con bandas' }).click();
-
-  const today = page.locator('#view-today');
-  const row = today.getByText('Remo con banda', { exact: true });
-  const gym = today.getByRole('button', { name: /Tengo gimnasio/ });
-  const added = today.getByText('Remo con mancuernas y pecho apoyado', { exact: true });
-  await expect(row).toBeVisible();
-  await expect(added).toHaveCount(0);
-  await gym.click();
-  await expect(row).toBeVisible();
-  await expect(added).toHaveCount(1);
-  await expect(gym).toHaveCount(0);
-
+  await expect(page.locator('#view-today .ex .nm')).toHaveText(['Remo con banda', 'Band Pull-Apart', 'Press con banda', 'Flexiones']);
+  await expect(page.getByRole('button', { name: /Tengo gimnasio/ })).toHaveCount(0);
   await page.reload();
   await page.locator('.nav button', { hasText: 'Plan' }).click();
   await page.getByRole('button', { name: 'Abrir próxima sesión de viaje' }).click();
-  await expect(row).toBeVisible();
-  await expect(added).toHaveCount(1);
+  await expect(page.locator('#view-today .ex')).toHaveCount(4);
 });
 
 test('a missed day rolls forward once and survives reload', async ({ page }) => {
@@ -31,7 +20,7 @@ test('a missed day rolls forward once and survives reload', async ({ page }) => 
   await page.goto('/');
   await page.locator('.nav button', { hasText: 'Plan' }).click();
   await page.getByRole('button', { name: 'Cargar semana con bandas' }).click();
-  await expect(page.getByRole('button', { name: /Tengo gimnasio/ })).toBeVisible();
+  await expect(page.locator('.program-title')).toBeVisible();
   await page.clock.setSystemTime(new Date('2026-12-01T12:00:00'));
   await page.reload();
 
@@ -66,11 +55,11 @@ test('both new band exercises appear in the scheduled week and have full catalog
   const plan = page.locator('.nav button', { hasText: 'Plan' });
   await plan.click();
   await page.getByRole('button', { name: 'Cargar semana con bandas' }).click();
-  await expect(page.getByRole('button', { name: /Tengo gimnasio/ })).toBeVisible();
+  await expect(page.locator('.program-title')).toBeVisible();
 
   const exercises = [
-    ['2026-12-01', 'Curl de isquios sentado con banda'],
-    ['2026-12-04', 'Pullover acostado con banda'],
+    ['2026-12-01', 'Hams bridge steps'],
+    ['2026-12-04', 'Remo con banda'],
   ];
   for (const [date, name] of exercises) {
     await plan.click();
@@ -103,34 +92,20 @@ test('loading travel bands replaces an untouched Tuesday created by the automati
 
   await plan.click();
   await page.getByRole('button', { name: 'Cargar semana con bandas' }).click();
-  await expect(page.getByRole('button', { name: /Tengo gimnasio/ })).toBeVisible();
+  await expect(page.locator('.program-title')).toBeVisible();
   await plan.click();
   await expect(page.getByText('Sesiones de viaje cargadas', { exact: true })).toBeVisible();
   await tuesday.click();
-  await expect(page.locator('#view-today .ex .nm').getByText('Curl de isquios sentado con banda', { exact: true })).toBeVisible();
+  await expect(page.locator('#view-today .ex .nm').getByText('Hams bridge steps', { exact: true })).toBeVisible();
   await expect(page.locator('#view-today').getByText('Extensión de cuádriceps en máquina', { exact: true })).toHaveCount(0);
 });
 
-test('Today opens the Monday bands block and switches to a kettlebell only on demand', async ({ page }) => {
+test('after loading the home routine Today stays on bands without a daily opening button', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-30T12:00:00') });
   await page.goto('/');
-  const today = page.locator('#view-today');
-  await today.getByRole('button', { name: 'Abrir bloque con bandas' }).click();
-  await expect(today.getByText('Viaje con bandas · Espalda y pecho', { exact: true })).toBeVisible();
-  const band = today.getByText('Remo con banda', { exact: true });
-  const kettlebell = today.getByText('Remo con pesa rusa a una mano y apoyo', { exact: true });
-  const dumbbell = today.getByText('Remo con mancuernas y pecho apoyado', { exact: true });
-  await expect(band).toBeVisible();
-  await expect(kettlebell).toHaveCount(0);
-  await expect(dumbbell).toHaveCount(0);
-  await expect(today.locator('.gn')).toHaveText(['Espalda', 'Pecho']);
-
-  await today.getByRole('button', { name: /Cambiar a pesa rusa/ }).click();
-  await expect(kettlebell).toBeVisible();
-  await expect(band).toHaveCount(0);
+  await page.locator('#view-today').getByRole('button', { name: 'Abrir bloque con bandas' }).click();
+  await expect(page.locator('#view-today .ex .nm')).toHaveText(['Remo con banda', 'Band Pull-Apart', 'Press con banda', 'Flexiones']);
   await page.reload();
-  await expect(kettlebell).toBeVisible();
-  await today.getByRole('button', { name: 'Volver al ejercicio base' }).click();
-  await expect(band).toBeVisible();
-  await expect(kettlebell).toHaveCount(0);
+  await expect(page.locator('#view-today').getByRole('button', { name: 'Abrir bloque con bandas' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Tengo gimnasio/ })).toHaveCount(0);
 });

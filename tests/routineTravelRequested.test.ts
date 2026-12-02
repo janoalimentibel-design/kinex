@@ -11,8 +11,8 @@ import { TRAVEL_DAYS, TRAVEL_ID, canRestoreBandBase, travelDayFor, travelExercis
 
 const oldA = ['sit_to_stand', 'glute_bridge', 'standing_calf_raise', 'seated_band_leg_curl', 'dead_bug'];
 const oldB = ['lunge_back_assist', 'glute_bridge', 'standing_calf_raise', 'pallof', 'bird_dog'];
-const newA = ['banded_squat_lateral_leg', 'single_leg_hip_thrust', 'standing_calf_raise', 'seated_band_leg_curl', 'dead_bug'];
-const newB = ['lunge_back_assist', 'split_stance_deadlift', 'standing_calf_raise', 'pallof', 'flutter_kicks'];
+const newA = ['banded_squat_lateral_leg', 'quadruped_kickback', 'standing_calf_raise', 'hams_bridge_steps', 'dead_bug'];
+const newB = ['lunge_back_assist', 'split_stance_deadlift', 'standing_calf_raise', 'side_plank', 'flutter_kicks'];
 
 function oldSession(date: string, label: string, ids: string[], groups: Session['groups']): Session {
   return {
@@ -43,7 +43,9 @@ test('r4 already selected lists upgrade only the two intact leg/core days and su
   expect(updated.plan.routineRevision).toBe(TRAVEL_ID);
   expect(updated.sessions['2026-12-01'].selectedExercises).toEqual(newA);
   expect(updated.sessions['2026-12-06'].selectedExercises).toEqual(newB);
-  for (const date of ['2026-11-30', '2026-12-03', '2026-12-04']) expect(updated.sessions[date]).toBe(before.sessions[date]);
+  expect(updated.sessions['2026-11-30']).toBe(before.sessions['2026-11-30']);
+  expect(updated.sessions['2026-12-04'].selectedExercises).toEqual(['band_row', 'hammer_band', 'pull_apart_back', 'alt_curl_band']);
+  expect(updated.sessions['2026-12-03'].selectedExercises).toEqual(before.sessions['2026-12-03'].selectedExercises?.map(id => id === 'incline_pushup' ? 'pushup' : id === 'pressdown_band' ? 'close_band' : id));
   expect(Object.keys(updated.sessions)).toEqual(Object.keys(before.sessions));
   expect(updated.custom).toBe(before.custom);
   expect(updated.profile).toBe(before.profile);
@@ -59,10 +61,10 @@ test('the update follows an untouched block to its actual shifted date, without 
   const shifted = { ...before.sessions['2026-12-01'], date: '2026-12-02' };
   delete before.sessions['2026-12-01'];
   before.sessions[shifted.date] = shifted;
+  before.sessions['2026-11-30'] = { ...before.sessions['2026-11-30'], saved: true };
   const updated = applyPublishedRoutine(before, '2026-12-01');
-  expect(updated.sessions['2026-12-01']).toBeUndefined();
-  expect(updated.sessions[shifted.date].selectedExercises).toEqual(newA);
-  expect(updated.sessions[shifted.date].date).toBe(shifted.date);
+  expect(updated.sessions['2026-12-01'].selectedExercises).toEqual(newA);
+  expect(updated.sessions[shifted.date]?.programTitle).not.toBe(shifted.programTitle);
   expect(Object.values(updated.sessions).filter(session => travelDayFor(session)?.label === 'Piernas y core')).toHaveLength(1);
 });
 
@@ -81,7 +83,10 @@ test.each([
   const existing = { ...before.sessions['2026-12-01'], ...patch };
   before.sessions[existing.date] = existing;
   const updated = applyPublishedRoutine(before, '2026-12-01');
-  expect(updated.sessions[existing.date]).toBe(existing);
+  const actual = updated.sessions[existing.date];
+  expect({ ...actual, selectedExercises: existing.selectedExercises }).toEqual(existing);
+  for (const [id, sets] of Object.entries(existing.setLogs ?? {})) expect(actual.setLogs?.[id]).toEqual(sets);
+  expect(actual.completed).toEqual(existing.completed);
   expect(updated.sessions['2026-12-06'].selectedExercises).toEqual(newB);
 });
 
@@ -97,7 +102,8 @@ test('recorded past blocks and their original doses remain readable while the la
   const recordedB = { ...before.sessions['2026-12-06'], completed: { bird_dog: true } };
   before.sessions[recordedB.date] = recordedB;
   const protectedB = applyPublishedRoutine(before, '2026-12-01');
-  expect(protectedB.sessions[recordedB.date]).toBe(recordedB);
+  expect(protectedB.sessions[recordedB.date].completed).toBe(recordedB.completed);
+  expect(protectedB.sessions[recordedB.date].selectedExercises).toContain('bird_dog');
   expect(travelPrescription(recordedB, 'bird_dog')).toMatchObject({ sets: '2', reps: '6–8 c/lado', rest: '45–60s' });
   expect(travelPrescription(recordedB, 'glute_bridge')?.sets).toBe('3');
 });
@@ -124,7 +130,8 @@ test('r4 kettlebell and gym selections remain complete and retain their planned 
   const chosen = editExercise(swapped, { type: 'add', id: 'leg_press_incline' }, CATALOG, before.sessions);
   before.sessions[chosen.date] = chosen;
   const updated = applyPublishedRoutine(before, '2026-12-01');
-  expect(updated.sessions[chosen.date]).toBe(chosen);
+  expect(updated.sessions[chosen.date].selectedExercises).toEqual(['kettlebell_sit_to_stand', 'quadruped_kickback', 'standing_calf_raise', 'hams_bridge_steps', 'dead_bug', 'leg_press_incline']);
+  expect(updated.sessions[chosen.date].replacements).toBe(chosen.replacements);
   expect(chosen.selectedExercises).toEqual(['kettlebell_sit_to_stand', ...oldA.slice(1), 'leg_press_incline']);
   expect(travelPrescription(chosen, 'kettlebell_sit_to_stand')?.sets).toBe('3');
   expect(travelPrescription(chosen, 'leg_press_incline')?.sets).toBe('2');

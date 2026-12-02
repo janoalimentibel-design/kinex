@@ -92,7 +92,7 @@ test('new band exercises update intact sessions on their actual dates while pres
   before.sessions[startedBack.date] = startedBack;
 
   const updated = applyPublishedRoutine(before, '2026-11-28');
-  expect(updated.sessions[shiftedLegs.date].selectedExercises).toContain('seated_band_leg_curl');
+  expect(updated.sessions[shiftedLegs.date].selectedExercises).toContain('hams_bridge_steps');
   expect(updated.sessions[shiftedLegs.date].selectedExercises).not.toContain('tke');
   expect(updated.sessions[startedBack.date]).toBe(startedBack);
   expect(applyPublishedRoutine(updated, '2026-11-28')).toBe(updated);
@@ -112,7 +112,7 @@ test('an untouched auto-generated machine draft cannot block loading travel band
   const draft = generatedMachineDay(date);
   before.sessions[date] = { ...draft, groups: [...draft.groups] };
   const loaded = applyPublishedRoutine(before, '2026-11-28', true);
-  expect(loaded.sessions[date].selectedExercises).toContain('seated_band_leg_curl');
+  expect(loaded.sessions[date].selectedExercises).toContain('hams_bridge_steps');
   expect(loaded.sessions[date].selectedExercises).not.toContain('leg_ext');
 });
 
@@ -125,7 +125,7 @@ test('recovers a displaced travel block but respects started automatic sessions'
   const draft = { ...auto, groups: [...auto.groups] };
   before.sessions[tuesday] = draft;
   const repaired = applyPublishedRoutine(before, '2026-11-28');
-  expect(repaired.sessions[tuesday].selectedExercises).toContain('seated_band_leg_curl');
+  expect(repaired.sessions[tuesday].selectedExercises).toContain('hams_bridge_steps');
   expect(repaired.sessions[wednesday]).toBeUndefined();
   expect(applyPublishedRoutine(repaired, '2026-11-28')).toBe(repaired);
 
@@ -133,7 +133,7 @@ test('recovers a displaced travel block but respects started automatic sessions'
   before.sessions[tuesday] = started;
   const preserved = applyPublishedRoutine(before, '2026-11-28');
   expect(preserved.sessions[tuesday]).toBe(started);
-  expect(preserved.sessions[wednesday].selectedExercises).toContain('seated_band_leg_curl');
+  expect(preserved.sessions[wednesday].selectedExercises).toContain('hams_bridge_steps');
 });
 
 test('the Today shortcut can pull forward a due travel block over a manual draft with no records', () => {
@@ -177,7 +177,7 @@ test('the loaded Monday becomes a back and chest block without changing a record
   before.plan.routineRevision = '2026-11-30-bandas-r3';
   const updated = applyPublishedRoutine(before, TRAVEL_START);
   expect(updated.sessions[TRAVEL_START].selectedExercises).toEqual([
-    'supported_kettlebell_row', 'band_press', 'pull_apart_back', 'incline_pushup',
+    'supported_kettlebell_row', 'band_press', 'pull_apart_back', 'pushup',
   ]);
   const recorded = { ...previous, completed: { curl_band: true } };
   before.sessions[TRAVEL_START] = recorded;

@@ -7,8 +7,8 @@ test.use({ serviceWorkers: 'block' });
 
 const oldA = ['sit_to_stand', 'glute_bridge', 'standing_calf_raise', 'seated_band_leg_curl', 'dead_bug'];
 const oldB = ['lunge_back_assist', 'glute_bridge', 'standing_calf_raise', 'pallof', 'bird_dog'];
-const newA = ['banded_squat_lateral_leg', 'single_leg_hip_thrust', 'standing_calf_raise', 'seated_band_leg_curl', 'dead_bug'];
-const newB = ['lunge_back_assist', 'split_stance_deadlift', 'standing_calf_raise', 'pallof', 'flutter_kicks'];
+const newA = ['banded_squat_lateral_leg', 'quadruped_kickback', 'standing_calf_raise', 'hams_bridge_steps', 'dead_bug'];
+const newB = ['lunge_back_assist', 'split_stance_deadlift', 'standing_calf_raise', 'side_plank', 'flutter_kicks'];
 const names = (ids: string[]) => ids.map(id => CATALOG[id].name);
 
 function installedR4(): Session[] {
@@ -103,11 +103,11 @@ test('Plan loads the two new bases normally and exposes all nine requested exerc
   await loadFreshWeek(page);
   await openPlanDay(page, '2026-12-01');
   await expectTodayIds(page, newA);
-  await expect(page.getByLabel('Variante de glúteos', { exact: true })).toHaveValue('single_leg_hip_thrust');
-  await expect(page.getByLabel('Variante de isquiotibiales', { exact: true })).toHaveValue('seated_band_leg_curl');
+  await expect(page.getByLabel('Variante de glúteos', { exact: true })).toHaveValue('quadruped_kickback');
+  await expect(page.getByLabel('Variante de isquiotibiales', { exact: true })).toHaveValue('hams_bridge_steps');
   const options = await page.getByTestId('travel-variants').locator('option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
   for (const id of ['single_leg_hip_thrust', 'quadruped_kickback', 'hams_bridge_steps']) expect(options).toContain(id);
-  await checkPhoto(page, 'single_leg_hip_thrust');
+  await checkPhoto(page, 'quadruped_kickback');
   await page.screenshot({ path: testInfo.outputPath('new-travel-a-390.png') });
   await openPlanDay(page, '2026-12-06');
   await expectTodayIds(page, newB);
@@ -149,26 +149,27 @@ test('r4 optional kettlebell and gym choices survive startup with their old exer
   chosen.replacements = { sit_to_stand: 'kettlebell_sit_to_stand' };
   await seed(page, before);
   await page.reload();
-  await expectTodayIds(page, chosen.selectedExercises);
+  const expected = chosen.selectedExercises.map(id => id === 'glute_bridge' ? 'quadruped_kickback' : id === 'seated_band_leg_curl' ? 'hams_bridge_steps' : id);
+  await expectTodayIds(page, expected.filter(id => CATALOG[id].group === 'pierna').concat(expected.filter(id => CATALOG[id].group === 'core')));
   await expect(page.getByRole('button', { name: /Tengo gimnasio/ })).toHaveCount(0);
   const deadBug = page.locator('#view-today .ex').filter({ has: page.getByText('Dead Bug', { exact: true }) });
   await expect(deadBug.locator('.sub')).toContainText('2×6–8 c/lado');
-  expect((await readSessions(page)).find(session => session.date === chosen.date)).toEqual(chosen);
+  expect((await readSessions(page)).find(session => session.date === chosen.date)).toEqual({ ...chosen, selectedExercises: expected });
   await page.reload();
-  await expectTodayIds(page, chosen.selectedExercises);
+  await expectTodayIds(page, expected.filter(id => CATALOG[id].group === 'pierna').concat(expected.filter(id => CATALOG[id].group === 'core')));
 });
 
 test('family choices replace one slot, persist after reload, and only select an advanced core on an explicit change', async ({ page }) => {
   await loadFreshWeek(page);
   await openPlanDay(page, '2026-12-01');
-  await page.getByLabel('Variante de glúteos', { exact: true }).selectOption('quadruped_kickback');
-  await page.getByLabel('Variante de isquiotibiales', { exact: true }).selectOption('hams_bridge_steps');
-  const changedA = newA.map(id => id === 'single_leg_hip_thrust' ? 'quadruped_kickback' : id === 'seated_band_leg_curl' ? 'hams_bridge_steps' : id);
+  await page.getByLabel('Variante de glúteos', { exact: true }).selectOption('glute_bridge');
+  await page.getByLabel('Variante de isquiotibiales', { exact: true }).selectOption('seated_band_leg_curl');
+  const changedA = newA.map(id => id === 'quadruped_kickback' ? 'glute_bridge' : id === 'hams_bridge_steps' ? 'seated_band_leg_curl' : id);
   await expectTodayIds(page, changedA);
   await page.reload();
   await openPlanDay(page, '2026-12-01');
   await expectTodayIds(page, changedA);
-  await expect(page.getByLabel('Variante de glúteos', { exact: true })).toHaveValue('quadruped_kickback');
+  await expect(page.getByLabel('Variante de glúteos', { exact: true })).toHaveValue('glute_bridge');
   await openPlanDay(page, '2026-12-06');
   await expectTodayIds(page, newB);
   for (const id of ['side_kick_through', 'bumper_dead_bug', 'alt_tuck_ups']) {
@@ -185,10 +186,10 @@ test('family choices replace one slot, persist after reload, and only select an 
 test('a partial set locks its family and saving the session locks both family choices', async ({ page }) => {
   await loadFreshWeek(page);
   await openPlanDay(page, '2026-12-01');
-  await page.getByRole('button', { name: 'Marcar Single leg hip thrust', exact: true }).click();
+  await page.getByRole('button', { name: 'Marcar Quadruped kickback', exact: true }).click();
   await expect(page.getByLabel('Variante de glúteos', { exact: true })).toBeDisabled();
   await expect(page.getByLabel('Variante de isquiotibiales', { exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: 'Marcar Single leg hip thrust', exact: true }).click();
+  await page.getByRole('button', { name: 'Marcar Quadruped kickback', exact: true }).click();
   await expect(page.getByLabel('Variante de glúteos', { exact: true })).toBeEnabled();
   const patch = async (saved: boolean) => page.evaluate(async saved => {
     const db = await new Promise<IDBDatabase>(resolve => {
@@ -200,7 +201,7 @@ test('a partial set locks its family and saving the session locks both family ch
       const store = tx.objectStore('sessions');
       const request = store.get('2026-12-01');
       request.onsuccess = () => store.put({ ...request.result, saved,
-        setLogs: { single_leg_hip_thrust: [{ reps: 8, load: null, rpe: null, done: false }] } });
+        setLogs: { quadruped_kickback: [{ reps: 8, load: null, rpe: null, done: false }] } });
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -217,5 +218,5 @@ test('a partial set locks its family and saving the session locks both family ch
   await openPlanDay(page, '2026-12-01');
   await expect(page.getByLabel('Variante de glúteos', { exact: true })).toBeDisabled();
   await expect(page.getByLabel('Variante de isquiotibiales', { exact: true })).toBeDisabled();
-  expect((await readSessions(page)).find(session => session.date === '2026-12-01')?.setLogs?.single_leg_hip_thrust).toEqual([{ reps: 8, load: null, rpe: null, done: false }]);
+  expect((await readSessions(page)).find(session => session.date === '2026-12-01')?.setLogs?.quadruped_kickback).toEqual([{ reps: 8, load: null, rpe: null, done: false }]);
 });

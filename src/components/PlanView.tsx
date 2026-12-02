@@ -148,8 +148,8 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
           <p>Cinco sesiones de 30–35 minutos. Si se te pasa un día, las pendientes se corren en orden. Los días editados o con registros se conservan; si ocupan una fecha, el bloque de viaje pasa al próximo día libre.</p>
           <details className="travel-plan-changes">
             <summary>Ejercicios nuevos y alternativas</summary>
-            <p>Primer día de piernas: Banded squat + lateral leg sustituye a Sit-to-Stand y Single leg hip thrust al puente de glúteos. Segundo día: Split stance deadlift sustituye al puente y Flutter kicks a Bird Dog.</p>
-            <p>En Hoy podés cambiar el hip thrust por Quadruped kickback si no tenés un banco firme, o el curl sentado por Hams bridge steps. Side kick through, Bumper dead bug y Alt tuck ups son opciones avanzadas para sustituir el lugar de Flutter kicks; Dead Bug queda como alternativa más simple.</p>
+            <p>Primer día de piernas: Banded squat + lateral leg sustituye a Sit-to-Stand y Quadruped kickback al puente de glúteos. Segundo día: Split stance deadlift sustituye al puente y Flutter kicks a Bird Dog.</p>
+            <p>La base usa Quadruped kickback y Hams bridge steps: no requiere banco ni anclaje para un curl sentado. Side kick through, Bumper dead bug y Alt tuck ups son opciones avanzadas para sustituir el lugar de Flutter kicks; Dead Bug queda como alternativa más simple.</p>
             <p>Las variantes cambian un solo ejercicio. Si hacés cuatro de las cinco sesiones, continuá con la pendiente antes de repetir un bloque.</p>
           </details>
           {plan.routineRevision !== TRAVEL_ID && <ul>{TRAVEL_DAYS.map(day => <li key={day.date}>{new Date(day.date + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long" })} · {day.label}</li>)}</ul>}
@@ -161,7 +161,7 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
         </div>
       )}
       <RecoveryWeek revision={plan.routineRevision} loading={loadingRoutine} error={routineError} onLoad={() => void loadReviewed()} />
-      <details className="wkcard"><summary>Equipo de tu gimnasio</summary><p>{GYM_EQUIPMENT.join(' · ')}</p><p>La selección automática usa este equipo. Las máquinas no confirmadas siguen disponibles para elegir manualmente. El banco abdominal y la banca declinada tienen condiciones explicadas en sus fichas.</p></details>
+      <details className="wkcard"><summary>{plan.routineRevision?.startsWith('2026-11-30-bandas-r') ? 'Equipo de esta rutina' : 'Equipo de tu gimnasio'}</summary><p>{plan.routineRevision?.startsWith('2026-11-30-bandas-r') ? 'Tus pesas, bandas y ejercicios en el suelo. La rutina se carga automáticamente en Hoy, sin banco, poleas ni máquinas.' : GYM_EQUIPMENT.join(' · ')}</p>{!plan.routineRevision?.startsWith('2026-11-30-bandas-r') && <p>La selección automática usa este equipo. Las máquinas no confirmadas siguen disponibles para elegir manualmente.</p>}</details>
       <div className="sectionhead">
         <div>
           <h2>Plan</h2>

@@ -59,7 +59,7 @@ export default function App() {
       if (!writer.current) return;
       if (changedDay) setCurDate(selected => selected === lastDay ? today : selected);
       lastDay = today;
-      void writer.current(current => rebalancePending(current, today))
+      void writer.current(current => rebalancePending(applyPublishedRoutine(current, today), today))
         .catch(() => setStorageError('No se pudo actualizar la sugerencia. Tus datos se conservan; volvé a abrir la app.'));
     };
     const foreground = () => refresh(true);
@@ -168,8 +168,7 @@ export default function App() {
         const updated = preferToday ? useTravelBlockToday(loaded, today) : loaded;
         replacedPlan = updated.plan !== current.plan;
         const dates = updated.plan.routineRevision === TRAVEL_ID ? Object.values(updated.sessions).filter(session => preferToday ? travelDayFor(session) : session.programTitle?.startsWith(TRAVEL_TITLE)).map(session => session.date).sort() : updated.plan.routineRevision === NOV16_ID ? NOV16_DAYS.map(day => day.date) : updated.plan.routineRevision === NOV9_ID ? NOV9_DAYS.map(day => day.date) : updated.plan.routineRevision === NOV2_ID ? NOV2_DAYS.map(day => day.date) : updated.plan.routineRevision === OCT26_ID ? OCT26_DAYS.map(day => day.date) : Object.keys(updated.sessions).sort();
-        const todaySession = updated.sessions[today];
-        openDate = preferToday && todaySession && travelDayFor(todaySession) ? today : dates.find(date => date >= today && updated.sessions[date] && !hasActivity(updated.sessions[date]) &&
+        openDate = preferToday ? today : dates.find(date => date >= today && updated.sessions[date] && !hasActivity(updated.sessions[date]) &&
           buildExerciseList(updated.sessions[date], { ...CATALOG, ...updated.custom }, updated.sessions).length > 0)
           ?? dates.find(date => date >= today && updated.sessions[date]) ?? dates.filter(date => updated.sessions[date]).at(-1);
         return updated;
@@ -230,7 +229,7 @@ export default function App() {
           <div className="streak">
             <div className="n">{savedCount}</div>
             <div className="l">sesiones</div>
-            <div className="version">v3.68</div>
+            <div className="version">v3.69</div>
           </div>
         </div>
       </div>

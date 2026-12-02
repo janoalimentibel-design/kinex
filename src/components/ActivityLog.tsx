@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { zAerobicActivity, type Session } from '../db/schema';
 import { activitySignature, activityTotals } from '../logic/aerobic';
 import DaySyncStatus from './DaySyncStatus';
+import { isHomeTravelRoutine } from '../logic/routineTravel';
 import type { Ctx } from './types';
 
 const zRow = z.object({ id: z.string(), type: z.string(), minutes: z.string(), calories: z.string(), distanceKm: z.string() });
@@ -30,6 +31,8 @@ export function listActivityDrafts(): string[] {
 
 export default function ActivityLog({ ctx }: { ctx: Ctx }) {
   const date = ctx.curDate;
+  const homeRoutine = isHomeTravelRoutine(ctx.data);
+  const minutesLabel = homeRoutine ? 'Minutos totales de entrenamiento' : 'Minutos totales en gimnasio';
   const key = `${PREFIX}${date}`;
   const signature = activitySignature(ctx.session);
   const [initial] = useState(() => {
@@ -70,8 +73,8 @@ export default function ActivityLog({ ctx }: { ctx: Ctx }) {
     try {
       const aerobicActivities = draft.rows.map((row, index) => zAerobicActivity.parse({ id: row.id, type: row.type, minutes: number(row.minutes, `Actividad ${index + 1}, minutos`, true), calories: number(row.calories, `Actividad ${index + 1}, calorías`), distanceKm: number(row.distanceKm, `Actividad ${index + 1}, kilómetros`) }));
       const trainingCalories = number(draft.training, 'Calorías del entrenamiento');
-      const gymMinutes = number(draft.gym, 'Minutos totales en gimnasio');
-      if (gymMinutes !== undefined && gymMinutes > 1440) throw new Error('Minutos totales en gimnasio: el máximo es 1440 por día.');
+      const gymMinutes = number(draft.gym, minutesLabel);
+      if (gymMinutes !== undefined && gymMinutes > 1440) throw new Error(`${minutesLabel}: el máximo es 1440 por día.`);
       saving.current = true; setBusy(true);
       const activity = { aerobicActivities, gymMinutes, trainingCalories, trainingCaloriesIncludeAerobic: draft.includes };
       // This also waits for queued exercise checks before reading the upload snapshot.
@@ -107,12 +110,12 @@ export default function ActivityLog({ ctx }: { ctx: Ctx }) {
   const totals = activityTotals(ctx.session);
   return <section id="activity-log" tabIndex={-1} className="activity-log suggestion-card" aria-labelledby="activity-title">
     <h3 id="activity-title">Completar entrenamiento</h3>
-    <p>Registrá lo que mida tu reloj, incluso en días sin fuerza. El tiempo total en gimnasio, las calorías y los kilómetros son opcionales.</p>
+    <p>Registrá lo que mida tu reloj, incluso en días sin fuerza. El tiempo total {homeRoutine ? 'de entrenamiento' : 'en gimnasio'}, las calorías y los kilómetros son opcionales.</p>
     <p>Los ejercicios se guardan al marcarlos. Cuando termines de completar todo, {ctx.sync.connected ? 'guardá y enviá el entrenamiento' : 'guardá el entrenamiento en este dispositivo'} con el botón de abajo.</p>
     <form className="activity-form" onSubmit={event => void save(event, ctx.sync.connected)}>
       <fieldset disabled={busy || ctx.sync.busy}>
-        <label>Minutos totales en gimnasio<input aria-label="Minutos totales en gimnasio" aria-describedby="gym-minutes-help" inputMode="decimal" value={draft.gym} onChange={event => change({ ...draft, gym: event.target.value })} /></label>
-        <p id="gym-minutes-help">Sí: incluí todos los minutos que estuviste en el gimnasio, también la bici y los descansos. Abajo registrá además los minutos, calorías y kilómetros de la bici.</p>
+        <label>{minutesLabel}<input aria-label={minutesLabel} aria-describedby="gym-minutes-help" inputMode="decimal" value={draft.gym} onChange={event => change({ ...draft, gym: event.target.value })} /></label>
+        <p id="gym-minutes-help">Incluí todos los minutos {homeRoutine ? 'de entrenamiento' : 'que estuviste en el gimnasio'}, también la bici y los descansos. Abajo registrá además los minutos, calorías y kilómetros de la bici.</p>
         <p>Ejemplo: si estuviste 60 minutos en total y dentro de ese tiempo hiciste 20 de bici, poné 60 acá y 20 en la actividad Bici. Tu tiempo total sigue siendo 60 minutos, no 80.</p>
         {draft.rows.map((row, index) => <article className="activity-entry" key={row.id}>
           <h4>Actividad aeróbica {index + 1}</h4>
@@ -143,7 +146,7 @@ export default function ActivityLog({ ctx }: { ctx: Ctx }) {
     {dirty && <p role="status">Borrador sin guardar{!durable ? ': no se pudo proteger; guardalo antes de recargar.' : '. Se conserva al cambiar de día.'}</p>}
     {dirty && draft.baseline !== signature && <p role="alert">Los datos guardados cambiaron. Tu borrador está protegido; revisá el día antes de descartarlo y volver a editar.</p>}
     {error && <p role="alert">{error}</p>}{message && (message !== 'Entrenamiento guardado y enviado a Drive.' || ctx.sync.getDaySyncState(date) === 'sent') && <p role="status">{message}</p>}
-    <div className="activity-summary"><p>Gimnasio: {totals.gymMinutes === null ? 'sin minutos registrados' : `${totals.gymMinutes} min`} · Aeróbico: {totals.aerobicMinutes === null ? 'sin minutos registrados' : `${totals.aerobicMinutes} min`}</p><p>Entrenamiento: {totals.trainingCalories === null ? 'kcal sin registrar' : `${totals.trainingCalories} kcal`} · Aeróbico: {totals.aerobicCalories === null ? 'kcal sin registrar' : `${totals.aerobicCalories} kcal`} · {totals.distanceKm === null ? 'km sin registrar' : `${totals.distanceKm} km`}</p><p>Total guardado del día: {totals.totalCalories === null ? 'sin calorías registradas' : `${totals.totalCalories} kcal`}. Los valores opcionales vacíos no se estiman.</p></div>
+    <div className="activity-summary"><p>{homeRoutine ? 'Tiempo total' : 'Gimnasio'}: {totals.gymMinutes === null ? 'sin minutos registrados' : `${totals.gymMinutes} min`} · Aeróbico: {totals.aerobicMinutes === null ? 'sin minutos registrados' : `${totals.aerobicMinutes} min`}</p><p>Entrenamiento: {totals.trainingCalories === null ? 'kcal sin registrar' : `${totals.trainingCalories} kcal`} · Aeróbico: {totals.aerobicCalories === null ? 'kcal sin registrar' : `${totals.aerobicCalories} kcal`} · {totals.distanceKm === null ? 'km sin registrar' : `${totals.distanceKm} km`}</p><p>Total guardado del día: {totals.totalCalories === null ? 'sin calorías registradas' : `${totals.totalCalories} kcal`}. Los valores opcionales vacíos no se estiman.</p></div>
     <DaySyncStatus ctx={ctx} dirty={dirty} showSendButton={false} deliveryAttempted={deliveryAttempted} />
   </section>;
 }
