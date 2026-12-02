@@ -14,10 +14,10 @@ const fixture = (): Session[] => [
   make('2026-12-06', 'Piernas y estabilidad', ['lunge_back_assist', 'split_stance_deadlift', 'standing_calf_raise', 'pallof', 'flutter_kicks'], ['pierna', 'core']),
 ];
 
-async function seed(page: Page, draft = false, chestHistory = false, installed = false) {
+async function seed(page: Page, draft = false, chestHistory = false, installed: boolean | 'r8' = false) {
   await page.clock.install({ time: new Date('2026-12-02T12:00:00') });
   await page.goto('/');
-  await expect(page.locator('.version')).toHaveText('v3.70');
+  await expect(page.locator('.version')).toHaveText('v3.71');
   const sessions = fixture();
   if (chestHistory) sessions.unshift({ ...createSession('2026-11-30'), groups: ['espalda', 'pecho'],
     selectedExercises: ['band_row', 'band_press', 'pushup'],
@@ -25,6 +25,11 @@ async function seed(page: Page, draft = false, chestHistory = false, installed =
   if (installed) for (const session of sessions) session.date = ({
     '2026-12-03': '2026-12-02', '2026-12-04': '2026-12-03', '2026-12-06': '2026-12-04',
   } as Record<string, string>)[session.date] ?? session.date;
+  if (installed === 'r8') {
+    const chest = sessions.find(s => s.programTitle?.endsWith('Pecho, hombros y tríceps'))!;
+    const back = sessions.find(s => s.programTitle?.endsWith('Espalda y bíceps'))!;
+    const chestDate = chest.date; chest.date = back.date; back.date = chestDate;
+  }
   if (draft) sessions.push({ ...make('2026-12-02', 'Unused gym draft', ['incline_reverse_fly'], ['hombro']),
     programTitle: 'Próxima semana · Hombro', selectedExercises: undefined as unknown as string[], programmed: ['incline_reverse_fly'] } as typeof sessions[number]);
   await page.evaluate(async ({ sessions, plan }) => {
@@ -37,7 +42,7 @@ async function seed(page: Page, draft = false, chestHistory = false, installed =
       tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error);
     });
     db.close();
-  }, { sessions, plan: { ...createDefaultPlan(), routineRevision: installed ? '2026-11-30-bandas-r7' : '2026-11-30-bandas-r5' } });
+  }, { sessions, plan: { ...createDefaultPlan(), routineRevision: installed === 'r8' ? '2026-11-30-bandas-r8' : installed ? '2026-11-30-bandas-r7' : '2026-11-30-bandas-r5' } });
   await page.reload();
   return sessions;
 }
@@ -69,12 +74,12 @@ test('returning to the app on Thursday opens the next home block without another
   await expect(page.locator('#view-today .ex .nm').getByText('Remo con banda', { exact: true })).toBeVisible();
 });
 
-for (const installed of [false, true]) test(`Monday performed chest puts biceps on Wednesday before repeating chest (already installed=${installed})`, async ({ page }, info) => {
+for (const installed of [false, true, 'r8'] as const) test(`Monday performed chest and back leave shoulders and biceps on Wednesday (already installed=${installed})`, async ({ page }, info) => {
   const original = await seed(page, false, true, installed);
-  const expected = ['Remo con banda', 'Band Pull-Apart', 'Curl martillo con banda', 'Curl alterno con banda'];
+  const expected = ['Press de hombro con banda', 'Elevación lateral con banda', 'Curl martillo con banda', 'Curl alterno con banda'];
   await expect(page.getByLabel('Buscar día')).toHaveValue('2026-12-02');
   await expect(page.locator('#view-today .ex .nm')).toHaveText(expected);
-  await expect(page.locator('.program-title')).toContainText('Espalda y bíceps');
+  await expect(page.locator('.program-title')).toContainText('Hombros y bíceps');
   await expect(page.getByRole('button', { name: 'Abrir bloque con bandas' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Tengo gimnasio/ })).toHaveCount(0);
   await page.reload();
@@ -88,19 +93,19 @@ for (const installed of [false, true]) test(`Monday performed chest puts biceps 
   });
   expect(stored.filter(s => s.date < '2026-12-02')).toEqual(original.filter(s => s.date < '2026-12-02'));
   expect(stored.filter(s => s.date >= '2026-12-02')).toHaveLength(3);
-  expect(stored.find(s => s.date === '2026-12-03')?.programTitle).toContain('Pecho, hombros y tríceps');
+  expect(stored.find(s => s.date === '2026-12-03')?.programTitle).toContain('Piernas y estabilidad');
   await page.screenshot({ path: info.outputPath('wednesday-biceps.png'), fullPage: true });
 });
 
-test('after the history-adjusted Wednesday, Thursday opens the pending chest block automatically', async ({ page }) => {
+test('after the history-adjusted Wednesday, Thursday opens legs and keeps repeat upper work on Friday', async ({ page }) => {
   await seed(page, false, true, true);
   await expect(page.locator('#view-today .ex')).toHaveCount(4);
   for (let i = 0; i < 4; i++) await page.locator('#view-today .ex .chk').nth(i).click();
   await page.clock.setSystemTime(new Date('2026-12-03T12:00:00'));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(page.getByLabel('Buscar día')).toHaveValue('2026-12-03');
-  await expect(page.locator('.program-title')).toContainText('Pecho, hombros y tríceps');
+  await expect(page.locator('.program-title')).toContainText('Piernas y estabilidad');
   await expect(page.locator('#view-today .ex')).toHaveCount(5);
   await page.reload();
-  await expect(page.locator('.program-title')).toContainText('Pecho, hombros y tríceps');
+  await expect(page.locator('.program-title')).toContainText('Piernas y estabilidad');
 });

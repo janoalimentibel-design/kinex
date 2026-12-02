@@ -12,7 +12,8 @@ const BACK_AND_CHEST_TRAVEL_ID = '2026-11-30-bandas-r4';
 const REQUESTED_EXERCISES_TRAVEL_ID = '2026-11-30-bandas-r5';
 const PENDING_SLOTS_TRAVEL_ID = '2026-11-30-bandas-r6';
 const AUTOMATIC_HOME_TRAVEL_ID = '2026-11-30-bandas-r7';
-export const TRAVEL_ID = '2026-11-30-bandas-r8';
+const BICEPS_PRIORITY_TRAVEL_ID = '2026-11-30-bandas-r8';
+export const TRAVEL_ID = '2026-11-30-bandas-r9';
 export const TRAVEL_START = '2026-11-30';
 export const TRAVEL_END = '2026-12-06';
 const HOME_OBJECTIVE = 'Cinco sesiones de 30–35 min con tus pesas y bandas. Hoy abre automáticamente el siguiente bloque pendiente, sin banco ni máquinas. Los días realizados se conservan.';
@@ -20,12 +21,14 @@ const HOME_OBJECTIVE = 'Cinco sesiones de 30–35 min con tus pesas y bandas. Ho
 export function isTravelWeek(date: string) {
   return date >= TRAVEL_START && date <= TRAVEL_END;
 }
+type TravelDay = { date: string; label: string; groups: GroupId[]; ids: string[]; gym: string; home?: { base: string; kettlebell: string } };
+
 const MONDAY_TRAVEL = {
   date: TRAVEL_START, label: 'Espalda y pecho', groups: ['espalda', 'pecho'] satisfies GroupId[],
   ids: ['band_row', 'band_press', 'pull_apart_back', 'pushup'], gym: 'chest_supported_db_row',
   home: { base: 'band_row', kettlebell: 'supported_kettlebell_row' },
-};
-export const TRAVEL_DAYS = [
+} satisfies TravelDay;
+export const TRAVEL_DAYS: TravelDay[] = [
   MONDAY_TRAVEL,
   { date: '2026-12-01', label: 'Piernas y core', groups: ['pierna', 'core'],
     ids: ['banded_squat_lateral_leg', 'quadruped_kickback', 'standing_calf_raise', 'hams_bridge_steps', 'dead_bug'], gym: 'leg_press_incline',
@@ -36,7 +39,18 @@ export const TRAVEL_DAYS = [
     ids: ['band_row', 'hammer_band', 'pull_apart_back', 'alt_curl_band'], gym: 'cable_low_row' },
   { date: '2026-12-06', label: 'Piernas y estabilidad', groups: ['pierna', 'core'],
     ids: ['lunge_back_assist', 'split_stance_deadlift', 'standing_calf_raise', 'side_plank', 'flutter_kicks'], gym: 'lying_leg_curl' },
-] satisfies { date: string; label: string; groups: GroupId[]; ids: string[]; gym: string; home?: { base: string; kettlebell: string } }[];
+];
+
+// Remaining home blocks after the first upper day: shoulders and arms first,
+// then the second leg day, then the next chest/back session with triceps.
+const HOME_ARMS: typeof TRAVEL_DAYS[number] = {
+  ...TRAVEL_DAYS[2], label: 'Hombros y bíceps', groups: ['hombro', 'bicep'],
+  ids: ['band_sh_press', 'hammer_band', 'lat_raise_band', 'alt_curl_band'],
+};
+const HOME_UPPER: typeof TRAVEL_DAYS[number] = {
+  ...MONDAY_TRAVEL, label: 'Pecho, espalda y tríceps', groups: ['pecho', 'espalda'],
+  ids: ['band_press', 'band_row', 'pushup', 'pull_apart_back', 'close_band'],
+};
 
 // Frozen r3/r4 bases identify application-created selections and retain the
 // prescriptions of recorded/manual sessions when the current bases change.
@@ -74,7 +88,7 @@ export const TRAVEL_RULE = 'Hacé 4–5 minutos de entrada en calor y una serie 
 
 export function travelDayFor(session: Session) {
   if (session.programTitle === travelTitle('Remo, pecho y core')) return MONDAY_TRAVEL;
-  return TRAVEL_DAYS.find(day => session.programTitle === travelTitle(day.label));
+  return [HOME_ARMS, HOME_UPPER, ...TRAVEL_DAYS].find(day => session.programTitle === travelTitle(day.label));
 }
 
 function travelTitle(label: string) {
@@ -290,13 +304,19 @@ export function hasRecordedTravelWork(session: Session): boolean {
     Object.values(session.setLogs ?? {}).some(sets => sets.length > 0);
 }
 
+function hasTravelEdits(session: Session): boolean {
+  return Boolean(session.manuallyEdited || session.programmed !== undefined || session.exerciseLog?.length ||
+    Object.keys(session.completed).length || Object.keys(session.setLogs ?? {}).length ||
+    session.extras.length || Object.keys(session.replacements).length);
+}
+
 /** Keep the confirmed equipment in pending blocks, without changing performed work. */
 function useHomeEquipment(data: AppData, today: string): AppData {
   const sessions = { ...data.sessions };
   let changed = false;
   for (const session of Object.values(sessions)) {
     const day = travelDayFor(session);
-    if (!day || session.date < today || hasRecordedTravelWork(session)) continue;
+    if (!day || session.date < today || hasRecordedTravelWork(session) || hasTravelEdits(session)) continue;
     const ids = session.selectedExercises;
     const previousRequested: Record<string, string[]> = {
       'Piernas y core': ['banded_squat_lateral_leg', 'single_leg_hip_thrust', 'standing_calf_raise', 'seated_band_leg_curl', 'dead_bug'],
@@ -312,42 +332,45 @@ function useHomeEquipment(data: AppData, today: string): AppData {
   return changed ? { ...data, sessions } : data;
 }
 
-/** Prioritize the requested direct biceps work before a second chest block.
+/** Reshape the remaining intact blocks after completed chest and back work.
  * Only actual activity this week counts; titles and pending selections do not.
  * Swap only intact application blocks, retaining every manual/started date.
  */
-function prioritizePendingBiceps(data: AppData, today: string): AppData {
+function arrangePendingHomeFromHistory(data: AppData, today: string): AppData {
   const monday = new Date(`${today}T12:00:00`);
   monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
   const start = isoDate(monday);
   const all = { ...CATALOG, ...data.custom };
   const performed = new Set(Object.values(data.sessions).flatMap(session =>
     session.date >= start && session.date < today ? activityGroups(session, all) : []));
-  if (!performed.has('pecho') || performed.has('bicep')) return data;
+  if (!performed.has('pecho') || !performed.has('espalda') || performed.has('bicep') || performed.has('hombro')) return data;
 
   const pending = Object.values(data.sessions).filter(session => {
     const day = travelDayFor(session);
-    return session.date >= today && day && !hasSessionRecord(session) && !session.manuallyEdited &&
-      session.programmed === undefined && !session.exerciseLog?.length &&
-      !Object.keys(session.completed).length && !Object.keys(session.setLogs ?? {}).length &&
-      !session.extras.length && !Object.keys(session.replacements).length &&
+    return session.date >= today && day && !hasSessionRecord(session) && !hasTravelEdits(session) &&
       session.selectedExercises?.length === day.ids.length &&
       session.selectedExercises.every((id, index) => id === day.ids[index]);
   }).sort((a, b) => a.date.localeCompare(b.date));
   const chest = pending.find(session => travelDayFor(session)?.label === 'Pecho, hombros y tríceps');
   const biceps = pending.find(session => travelDayFor(session)?.label === 'Espalda y bíceps');
-  if (!chest || !biceps || chest.date >= biceps.date) return data;
-  return { ...data, sessions: {
-    ...data.sessions,
-    [chest.date]: { ...biceps, date: chest.date },
-    [biceps.date]: { ...chest, date: biceps.date },
-  } };
+  const legs = pending.find(session => travelDayFor(session)?.label === 'Piernas y estabilidad');
+  // Transform the complete remaining sequence atomically. Manual or started
+  // blocks cannot be used as empty slots or duplicated by a partial repair.
+  if (!chest || !biceps || !legs) return data;
+  const slots = [chest, biceps, legs].sort((a, b) => a.date.localeCompare(b.date));
+  const days = [HOME_ARMS, TRAVEL_DAYS[4], HOME_UPPER];
+  const sessions = { ...data.sessions };
+  for (const [index, slot] of slots.entries()) {
+    const day = days[index];
+    sessions[slot.date] = { ...slot, groups: [...day.groups], selectedExercises: [...day.ids], programTitle: travelTitle(day.label) };
+  }
+  return { ...data, sessions };
 }
 
 /** Open the specific home routine automatically, including on days left blank by the old calendar. */
 export function prepareHomeTravelToday(data: AppData, today: string): AppData {
   if (!isHomeTravelRoutine(data) || today < TRAVEL_START) return data;
-  data = prioritizePendingBiceps(useHomeEquipment(data, today), today);
+  data = arrangePendingHomeFromHistory(useHomeEquipment(data, today), today);
   const obsolete = Object.values(data.sessions).filter(session => session.date >= today && session.date <= TRAVEL_END && isUntouchedAutomaticDraft(session));
   if (obsolete.length) {
     const sessions = { ...data.sessions };
@@ -357,7 +380,7 @@ export function prepareHomeTravelToday(data: AppData, today: string): AppData {
   const existing = data.sessions[today];
   if (existing && (travelDayFor(existing) || hasRecordedTravelWork(existing))) return data;
   const pending = Object.values(data.sessions)
-    .filter(session => travelDayFor(session) && !hasSessionRecord(session))
+    .filter(session => travelDayFor(session) && !hasSessionRecord(session) && (session.date < today || !hasTravelEdits(session)))
     .sort((a, b) => a.date.localeCompare(b.date));
   if (!pending.length) return data;
   const sessions = { ...data.sessions };
@@ -384,7 +407,7 @@ export function applyTravelRoutine(data: AppData, today: string, force = false):
     return prepareHomeTravelToday(reconcileTravelDrafts(updateRequestedTravel(updateMondayTravel(updateFiveDayTravel(data)), today), today), today);
   }
   if (revision === TWO_NEW_BANDS_TRAVEL_ID) return prepareHomeTravelToday(reconcileTravelDrafts(updateRequestedTravel(updateMondayTravel(data), today), today), today);
-  if ([BACK_AND_CHEST_TRAVEL_ID, REQUESTED_EXERCISES_TRAVEL_ID, PENDING_SLOTS_TRAVEL_ID, AUTOMATIC_HOME_TRAVEL_ID, TRAVEL_ID].includes(revision)) {
+  if ([BACK_AND_CHEST_TRAVEL_ID, REQUESTED_EXERCISES_TRAVEL_ID, PENDING_SLOTS_TRAVEL_ID, AUTOMATIC_HOME_TRAVEL_ID, BICEPS_PRIORITY_TRAVEL_ID, TRAVEL_ID].includes(revision)) {
     return prepareHomeTravelToday(reconcileTravelDrafts(updateRequestedTravel(data, today), today), today);
   }
   const upgrading = revision === PREVIOUS_TRAVEL_ID;
@@ -497,7 +520,7 @@ function reconcileTravelDrafts(data: AppData, today: string): AppData {
 export function rollTravelSessions(data: AppData, today: string, keepDate?: string): AppData {
   if (data.plan.routineRevision !== TRAVEL_ID) return data;
   const pending = Object.values(data.sessions)
-    .filter(session => session.date !== keepDate && travelDayFor(session) && !hasSessionRecord(session))
+    .filter(session => session.date !== keepDate && travelDayFor(session) && !hasSessionRecord(session) && (session.date < today || !hasTravelEdits(session)))
     .sort((a, b) => a.date.localeCompare(b.date));
   if (!pending.some(session => session.date < today)) return data;
 
