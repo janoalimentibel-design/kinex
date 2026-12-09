@@ -34,6 +34,17 @@ export const DIAS = ["DOM","LUN","MAR","MIÉ","JUE","VIE","SÁB"];
 export const MES = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
 
 export const CATALOG: Record<string, CatalogExercise> = {
+  bent_over_dumbbell_row: {
+    id: 'bent_over_dumbbell_row', name: 'Remo inclinado con dos pesas', group: 'espalda',
+    modes: ['peso'], level: 'Progresivo', sets: '3', reps: '10–12', rest: '90s',
+    tags: ['remo', 'pesas', 'mancuernas', 'sin banco'],
+    cues: ['Pies separados al ancho de caderas y rodillas suaves; incliná el torso desde la cadera con espalda neutra',
+      'Dejá colgar las pesas debajo de los hombros, con las palmas enfrentadas',
+      'Llevá los codos cerca del cuerpo y las pesas hacia las costillas bajas, sin levantar el torso',
+      'Bajá con control y mantené el mismo ángulo del tronco durante toda la serie'],
+    errors: ['Redondear la espalda o levantarte para dar impulso', 'Encoger los hombros o girar el torso', 'Usar una carga que impida sostener la posición'],
+    notes: 'Remo bilateral con carga libre y sin banco ni anclaje. Empezá con una carga que permita mantener el torso quieto; si no controlás la bisagra, elegí el remo sentado con banda.',
+  },
   supported_kettlebell_row: {
     id: 'supported_kettlebell_row', name: 'Remo con pesa rusa a una mano y apoyo', group: 'espalda',
     modes: ['peso'], level: 'Inicial', sets: '3', reps: '8–12 c/lado', rest: '75s',

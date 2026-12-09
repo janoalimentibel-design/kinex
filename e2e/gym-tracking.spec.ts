@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 
 test.use({ serviceWorkers: 'block', locale: 'es-ES' });
+// These fixtures exercise the gym-era records and labels, before the later
+// automatic home routine. Keep their reporting date deterministic.
+test.beforeEach(async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-10-27T12:00:00') });
+});
 const endpoint = 'https://script.google.com/macros/s/test/exec';
 const activity = (page: Page) => page.locator('.activity-log');
 async function save(page: Page) {
@@ -10,7 +15,6 @@ async function save(page: Page) {
   await expect(activity(page)).toContainText('Entrenamiento guardado en este dispositivo.');
 }
 test('resumen semanal, mensual y total excluye futuro, separa cardio y conserva cero frente a vacío', async ({ page }, testInfo) => {
-  await page.clock.install({ time: new Date('2026-10-27T12:00:00') });
   await page.goto('/');
   await expect(page.locator('.logo')).toBeVisible();
   await page.evaluate(async () => {

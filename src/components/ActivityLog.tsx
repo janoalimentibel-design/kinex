@@ -4,6 +4,7 @@ import { zAerobicActivity, type Session } from '../db/schema';
 import { activitySignature, activityTotals } from '../logic/aerobic';
 import DaySyncStatus from './DaySyncStatus';
 import { isHomeTravelRoutine } from '../logic/routineTravel';
+import { isHomeRoutine } from '../logic/homeRoutine';
 import type { Ctx } from './types';
 
 const zRow = z.object({ id: z.string(), type: z.string(), minutes: z.string(), calories: z.string(), distanceKm: z.string() });
@@ -31,7 +32,7 @@ export function listActivityDrafts(): string[] {
 
 export default function ActivityLog({ ctx }: { ctx: Ctx }) {
   const date = ctx.curDate;
-  const homeRoutine = isHomeTravelRoutine(ctx.data);
+  const homeRoutine = isHomeTravelRoutine(ctx.data) || isHomeRoutine(ctx.data);
   const minutesLabel = homeRoutine ? 'Minutos totales de entrenamiento' : 'Minutos totales en gimnasio';
   const key = `${PREFIX}${date}`;
   const signature = activitySignature(ctx.session);

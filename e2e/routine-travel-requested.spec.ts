@@ -74,7 +74,7 @@ async function loadFreshWeek(page: Page) {
   await page.clock.install({ time: new Date('2026-11-28T12:00:00') });
   await page.goto('/');
   await page.locator('.nav button', { hasText: 'Plan' }).click();
-  await page.getByRole('button', { name: 'Cargar semana con bandas', exact: true }).click();
+  await page.getByRole('button', { name: 'Cargar semana con pesas y bandas', exact: true }).click();
   await expect(page.locator('#view-today').getByText('Remo con banda', { exact: true })).toBeVisible();
 }
 

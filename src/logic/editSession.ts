@@ -1,5 +1,5 @@
 import { CATALOG, FORMATS } from '../data/exercises';
-import type { GroupId, Session } from '../db/schema';
+import type { CatalogExercise, GroupId, Session } from '../db/schema';
 import { buildExerciseList, extendedTargetGroup, isModeCompatible, type ExerciseMap } from './session';
 
 function targetCount(session: Session, group: GroupId, sessions: Record<string, Session>, now: Date): number {
@@ -15,6 +15,7 @@ export function editSession(
   all: ExerciseMap = CATALOG,
   sessions: Record<string, Session> = {},
   now = new Date(`${session.date}T12:00:00`),
+  allowAutomatic?: (exercise: CatalogExercise) => boolean,
 ): Session {
   const changed = (patch.groups !== undefined && patch.groups.join(',') !== session.groups.join(','))
     || (patch.mode !== undefined && patch.mode !== session.mode)
@@ -28,9 +29,10 @@ export function editSession(
     setLogs: session.setLogs, metrics: session.metrics, saved: session.saved,
   };
   const retained = new Set(next.groups.filter(group => session.groups.includes(group)));
-  // A wholly different workout needs new suggestions. Its activity records
-  // above remain available independently of the current exercise selection.
-  if (!retained.size) return next;
+  // A restricted equipment pool must be materialized even when every muscle
+  // changes, so reopening cannot fall back to unrestricted gym suggestions.
+  // The activity above remains independent of the new selection.
+  if (!retained.size && !allowAutomatic) return next;
 
   const visible = buildExerciseList(session, all, sessions, now);
   const selected = visible.filter(entry => retained.has(entry.group) &&
@@ -43,7 +45,8 @@ export function editSession(
   ]);
   const suggestions = buildExerciseList({
     ...next, extras: [], completed: {}, exerciseLog: undefined, setLogs: undefined, saved: false,
-  }, all, sessions, new Date(`${session.date}T12:00:00`), exercise => !excluded.has(exercise.id));
+  }, all, sessions, new Date(`${session.date}T12:00:00`), exercise =>
+    !excluded.has(exercise.id) && (allowAutomatic?.(exercise) ?? true));
   const ids: string[] = [];
   for (const group of next.groups) {
     const previous = visible.filter(entry => entry.group === group);

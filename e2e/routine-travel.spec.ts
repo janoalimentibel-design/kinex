@@ -6,12 +6,12 @@ test('loads the fixed home week without gym or bench additions', async ({ page }
   await page.clock.install({ time: new Date('2026-11-28T12:00:00') });
   await page.goto('/');
   await page.locator('.nav button', { hasText: 'Plan' }).click();
-  await page.getByRole('button', { name: 'Cargar semana con bandas' }).click();
+  await page.getByRole('button', { name: 'Cargar semana con pesas y bandas' }).click();
   await expect(page.locator('#view-today .ex .nm')).toHaveText(['Remo con banda', 'Band Pull-Apart', 'Press con banda', 'Flexiones']);
   await expect(page.getByRole('button', { name: /Tengo gimnasio/ })).toHaveCount(0);
   await page.reload();
   await page.locator('.nav button', { hasText: 'Plan' }).click();
-  await page.getByRole('button', { name: 'Abrir próxima sesión de viaje' }).click();
+  await page.getByRole('button', { name: 'Abrir próxima sesión', exact: true }).click();
   await expect(page.locator('#view-today .ex')).toHaveCount(4);
 });
 
@@ -19,7 +19,7 @@ test('a missed day rolls forward once and survives reload', async ({ page }) => 
   await page.clock.install({ time: new Date('2026-11-28T12:00:00') });
   await page.goto('/');
   await page.locator('.nav button', { hasText: 'Plan' }).click();
-  await page.getByRole('button', { name: 'Cargar semana con bandas' }).click();
+  await page.getByRole('button', { name: 'Cargar semana con pesas y bandas' }).click();
   await expect(page.locator('.program-title')).toBeVisible();
   await page.clock.setSystemTime(new Date('2026-12-01T12:00:00'));
   await page.reload();
@@ -54,7 +54,7 @@ test('both new band exercises appear in the scheduled week and have full catalog
   await page.goto('/');
   const plan = page.locator('.nav button', { hasText: 'Plan' });
   await plan.click();
-  await page.getByRole('button', { name: 'Cargar semana con bandas' }).click();
+  await page.getByRole('button', { name: 'Cargar semana con pesas y bandas' }).click();
   await expect(page.locator('.program-title')).toBeVisible();
 
   const exercises = [
@@ -91,10 +91,10 @@ test('loading travel bands replaces an untouched Tuesday created by the automati
   await expect(page.getByText('Borrador automático.', { exact: true })).toBeVisible();
 
   await plan.click();
-  await page.getByRole('button', { name: 'Cargar semana con bandas' }).click();
+  await page.getByRole('button', { name: 'Cargar semana con pesas y bandas' }).click();
   await expect(page.locator('.program-title')).toBeVisible();
   await plan.click();
-  await expect(page.getByText('Sesiones de viaje cargadas', { exact: true })).toBeVisible();
+  await expect(page.getByText('Sesiones programadas', { exact: true })).toBeVisible();
   await tuesday.click();
   await expect(page.locator('#view-today .ex .nm').getByText('Hams bridge steps', { exact: true })).toBeVisible();
   await expect(page.locator('#view-today').getByText('Extensión de cuádriceps en máquina', { exact: true })).toHaveCount(0);
@@ -103,7 +103,8 @@ test('loading travel bands replaces an untouched Tuesday created by the automati
 test('after loading the home routine Today stays on bands without a daily opening button', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-30T12:00:00') });
   await page.goto('/');
-  await page.locator('#view-today').getByRole('button', { name: 'Abrir bloque con bandas' }).click();
+  await page.locator('.nav button', { hasText: 'Plan' }).click();
+  await page.getByRole('button', { name: 'Cargar semana con pesas y bandas', exact: true }).click();
   await expect(page.locator('#view-today .ex .nm')).toHaveText(['Remo con banda', 'Band Pull-Apart', 'Press con banda', 'Flexiones']);
   await page.reload();
   await expect(page.locator('#view-today').getByRole('button', { name: 'Abrir bloque con bandas' })).toHaveCount(0);

@@ -23,7 +23,10 @@ function nav(page: Page, label: string) {
   return page.locator('.nav button', { hasText: label }).click();
 }
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
+  // Generic app contracts use a stable date before the published home routine.
+  // December delivery, pending blocks and home-only choices have dedicated E2E.
+  await page.clock.install({ time: new Date('2026-07-04T12:00:00') });
   page.on('dialog', (dialog) => void dialog.accept());
 });
 

@@ -1,4 +1,5 @@
-import { TRAVEL_DAYS, TRAVEL_ID, TRAVEL_RULE, TRAVEL_TITLE } from '../logic/routineTravel';
+import { TRAVEL_DAYS, TRAVEL_ID, TRAVEL_TITLE, isHomeTravelRoutine } from '../logic/routineTravel';
+import { homeRoutineDay, isHomeRoutine, routineDisplayTitle } from '../logic/homeRoutine';
 import { GYM_EQUIPMENT } from '../data/gym';
 import { useState } from 'react';
 // Vista Plan — port de renderPlan/copyWeeklySummary de A2.8.
@@ -19,6 +20,7 @@ import type { Ctx } from './types';
 export default function PlanView({ ctx }: { ctx: Ctx }) {
   const { data } = ctx;
   const plan = data.plan;
+  const homeMode = isHomeTravelRoutine(data) || isHomeRoutine(data);
   const [loadingRoutine, setLoadingRoutine] = useState(false);
   const [routineError, setRoutineError] = useState<string | null>(null);
   const loadReviewed = async () => {
@@ -31,7 +33,9 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
   const sessions = Object.values(data.sessions).filter(hasActivity);
   const suggestion = nextSessionSuggestion(ctx.curDate, data.sessions, plan);
   const scheduledSessions = Object.values(data.sessions)
-    .filter((session) => plan.routineRevision === TRAVEL_ID
+    .filter((session) => isHomeRoutine(data)
+      ? Boolean(homeRoutineDay(session))
+      : plan.routineRevision === TRAVEL_ID
       ? session.programTitle?.startsWith(TRAVEL_TITLE)
       : plan.routineRevision === NOV16_ID && plan.week === '16–22 nov'
       ? NOV16_DAYS.some(day => day.date === session.date)
@@ -142,10 +146,17 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
   return (
     <div className="plan">
       <Tracking ctx={ctx} />
+      {isHomeRoutine(data) && (
+        <div className="suggestion-card" data-testid="home-routine-plan">
+          <h3>Rutina con tus pesas y bandas</h3>
+          <p>Tus sesiones están cargadas en Hoy. Abrí cada día para ver sus ejercicios y el tiempo estimado según las series, los descansos y los cambios de ejercicio.</p>
+          <p>Podés ajustar los grupos, el formato o el modo desde Hoy. Tus elecciones y los entrenamientos registrados se conservan.</p>
+        </div>
+      )}
       {isoDate(new Date()) >= '2026-11-28' && isoDate(new Date()) <= '2026-12-06' && (
         <div className="suggestion-card">
-          <h3>Viaje con bandas · 30 nov – 6 dic</h3>
-          <p>Cinco sesiones de 30–35 minutos. Si se te pasa un día, las pendientes se corren en orden. Los días editados o con registros se conservan; si ocupan una fecha, el bloque de viaje pasa al próximo día libre.</p>
+          <h3>Rutina con pesas y bandas · 30 nov – 6 dic</h3>
+          <p>Cinco sesiones con el tiempo estimado de cada día en Hoy. Si se te pasa un día, las pendientes se corren en orden. Los días editados o con registros se conservan.</p>
           <details className="travel-plan-changes">
             <summary>Ejercicios nuevos y alternativas</summary>
             <p>Primer día de piernas: Banded squat + lateral leg sustituye a Sit-to-Stand y Quadruped kickback al puente de glúteos. Segundo día: Split stance deadlift sustituye al puente y Flutter kicks a Bird Dog.</p>
@@ -153,15 +164,14 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
             <p>Las variantes cambian un solo ejercicio. Si hacés cuatro de las cinco sesiones, continuá con la pendiente antes de repetir un bloque.</p>
           </details>
           {plan.routineRevision !== TRAVEL_ID && <ul>{TRAVEL_DAYS.map(day => <li key={day.date}>{new Date(day.date + "T12:00:00").toLocaleDateString("es-AR", { weekday: "long" })} · {day.label}</li>)}</ul>}
-          <p>{TRAVEL_RULE}</p>
           <button className="btn btn-primary" disabled={loadingRoutine} onClick={() => void loadReviewed()}>
-            {loadingRoutine ? 'Guardando rutina…' : plan.routineRevision === TRAVEL_ID ? 'Abrir próxima sesión de viaje' : 'Cargar semana con bandas'}
+            {loadingRoutine ? 'Guardando rutina…' : plan.routineRevision === TRAVEL_ID ? 'Abrir próxima sesión' : 'Cargar semana con pesas y bandas'}
           </button>
           {routineError && <p role="alert">{routineError}</p>}
         </div>
       )}
       <RecoveryWeek revision={plan.routineRevision} loading={loadingRoutine} error={routineError} onLoad={() => void loadReviewed()} />
-      <details className="wkcard"><summary>{plan.routineRevision?.startsWith('2026-11-30-bandas-r') ? 'Equipo de esta rutina' : 'Equipo de tu gimnasio'}</summary><p>{plan.routineRevision?.startsWith('2026-11-30-bandas-r') ? 'Tus pesas, bandas y ejercicios en el suelo. La rutina se carga automáticamente en Hoy, sin banco, poleas ni máquinas.' : GYM_EQUIPMENT.join(' · ')}</p>{!plan.routineRevision?.startsWith('2026-11-30-bandas-r') && <p>La selección automática usa este equipo. Las máquinas no confirmadas siguen disponibles para elegir manualmente.</p>}</details>
+      <details className="wkcard"><summary>{homeMode ? 'Equipo de esta rutina' : 'Equipo de tu gimnasio'}</summary><p>{homeMode ? 'Tus dos pesas, bandas y ejercicios en el suelo. Las sesiones de tu rutina aparecen en Hoy.' : GYM_EQUIPMENT.join(' · ')}</p>{!homeMode && <p>La selección automática usa este equipo. Las máquinas no confirmadas siguen disponibles para elegir manualmente.</p>}</details>
       <div className="sectionhead">
         <div>
           <h2>Plan</h2>
@@ -259,7 +269,7 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
             <textarea value={plan.notes} onChange={(e) => set({ notes: e.target.value })} />
           </div>
         </div>
-        <div className="suggestion-card">
+        {!homeMode && <div className="suggestion-card">
           <div className="t">Sugerencia para {ctx.curDate}</div>
           <h3>{suggestion.groups.map((group) => GROUPS[group].label).join(' + ')}</h3>
           <p>{suggestion.reason}</p>
@@ -267,15 +277,15 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
             <button className="btn btn-primary" onClick={applySuggestion}>Aplicar a este día</button>
             <button className="btn btn-soft" onClick={loadNextWeek}>Organizar próxima semana</button>
           </div>
-          <p>Organizar próxima semana arma cuatro borradores automáticos a partir del lunes siguiente a la fecha seleccionada. Usa el historial para elegir y rotar ejercicios. Para la rutina con bandas, usá la tarjeta Viaje con bandas.</p>
-        </div>
+          <p>Organizar próxima semana arma cuatro borradores automáticos a partir del lunes siguiente a la fecha seleccionada. Usa el historial para elegir y rotar ejercicios.</p>
+        </div>}
         {scheduledSessions.length > 0 && (
           <div className="festival-routine">
-            <div className="t">{plan.routineRevision === TRAVEL_ID ? 'Sesiones de viaje cargadas' : plan.routineRevision === ROUTINE_ID || plan.routineRevision === OCT26_ID || plan.routineRevision === NOV2_ID || plan.routineRevision === NOV9_ID ? 'Sesiones programadas' : 'Próxima semana cargada'}</div>
+            <div className="t">{homeMode || plan.routineRevision === ROUTINE_ID || plan.routineRevision === OCT26_ID || plan.routineRevision === NOV2_ID || plan.routineRevision === NOV9_ID ? 'Sesiones programadas' : 'Próxima semana cargada'}</div>
             <p>Abrí cada día para ver los ejercicios. Los días realizados se conservan, aunque difieran de la propuesta nueva.</p>
             {scheduledSessions.map((session) => (
               <button key={session.date} className="routine-session" onClick={() => { ctx.setCurDate(session.date); ctx.setView('today'); }}>
-                <span><b>{session.date}</b><small>{session.programTitle ?? session.groups.map(group => GROUPS[group].label).join(' + ')}</small></span>
+                <span><b>{session.date}</b><small>{routineDisplayTitle(session) ?? session.groups.map(group => GROUPS[group].label).join(' + ')}</small></span>
                 <span>{buildExerciseList(session, ctx.allEx, data.sessions).map(entry => ctx.allEx[entry.id]?.name ?? entry.id).join(' · ') || 'Sin ejercicios elegidos para este día.'}</span>
                 <i>Abrir ›</i>
               </button>

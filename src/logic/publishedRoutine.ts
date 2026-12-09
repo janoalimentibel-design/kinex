@@ -1,4 +1,5 @@
 import { applyTravelRoutine } from './routineTravel';
+import { applyHomeRoutine, isHomeRoutine, HOME_ROUTINE_ID, HOME_ROUTINE_START } from './homeRoutine';
 import { GROUPS } from '../data/exercises';
 import type { AppData } from '../db/bootstrap';
 import type { GroupId, Session } from '../db/schema';
@@ -29,6 +30,10 @@ export const WEEK_ROUTINE: { date: string; groups: GroupId[]; ids: string[] }[] 
 
 /** One-time, additive delivery. Never import/replace the user's database. */
 export function applyPublishedRoutine(data: AppData, today: string, force = false): AppData {
+  const revision = data.plan.routineRevision ?? '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(revision) && revision.slice(0, 10) >= HOME_ROUTINE_START && revision !== HOME_ROUTINE_ID) return data;
+  const home = applyHomeRoutine(data, today);
+  if (home !== data || isHomeRoutine(data)) return home;
   data = removeRequestedRoutineExercises(data, today);
   const travel = applyTravelRoutine(data, today, force);
   if (travel !== data) return travel;

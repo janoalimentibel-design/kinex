@@ -17,7 +17,7 @@ const fixture = (): Session[] => [
 async function seed(page: Page, draft = false, chestHistory = false, installed: boolean | 'r8' = false) {
   await page.clock.install({ time: new Date('2026-12-02T12:00:00') });
   await page.goto('/');
-  await expect(page.locator('.version')).toHaveText('v3.71');
+  await expect(page.locator('.version')).toHaveText('v3.72');
   const sessions = fixture();
   if (chestHistory) sessions.unshift({ ...createSession('2026-11-30'), groups: ['espalda', 'pecho'],
     selectedExercises: ['band_row', 'band_press', 'pushup'],

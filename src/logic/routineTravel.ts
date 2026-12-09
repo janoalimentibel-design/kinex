@@ -145,6 +145,7 @@ export function travelPrescription(session: Session, id: string) {
   };
   if (requested[id]) return requested[id];
   const reps: Record<string, string> = {
+    alt_curl_band: '10–12 c/lado',
     side_plank: '15–25s c/lado', close_band: '10–15', seated_band_leg_curl: '10–15 c/lado', pallof: '8–10 c/lado', dead_bug: '6–8 c/lado', bird_dog: '6–8 c/lado',
     supported_kettlebell_row: '8–12 c/lado', kettlebell_sit_to_stand: '8–12',
     standing_calf_raise: '12–15', sit_to_stand: '8–12', incline_pushup: '8–12',
@@ -378,7 +379,8 @@ export function prepareHomeTravelToday(data: AppData, today: string): AppData {
     data = { ...data, sessions };
   }
   const existing = data.sessions[today];
-  if (existing && (travelDayFor(existing) || hasRecordedTravelWork(existing))) return data;
+  if (existing && (travelDayFor(existing) || hasRecordedTravelWork(existing) ||
+      (hasTravelEdits(existing) && !isUntouchedAutomaticDraft(existing)))) return data;
   const pending = Object.values(data.sessions)
     .filter(session => travelDayFor(session) && !hasSessionRecord(session) && (session.date < today || !hasTravelEdits(session)))
     .sort((a, b) => a.date.localeCompare(b.date));

@@ -14,6 +14,19 @@ export interface ExerciseImages {
 }
 
 export const REAL_IMAGES: Record<string, ExerciseImages> = {
+  bent_over_dumbbell_row: {
+    thumb: './assets/exercises/bent-over-dumbbell-row-v372/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/bent-over-dumbbell-row-v372/inicio.webp',
+      Medio: './assets/exercises/bent-over-dumbbell-row-v372/medio.webp',
+      Final: './assets/exercises/bent-over-dumbbell-row-v372/final.webp',
+    },
+    instructions: {
+      Inicio: 'Incliná el torso desde la cadera, con rodillas suaves y espalda neutra. Dejá las pesas debajo de los hombros.',
+      Medio: 'Llevá los codos hacia atrás, cerca del cuerpo, sin cambiar la inclinación del tronco.',
+      Final: 'Terminá con las pesas junto a las costillas bajas y los hombros lejos de las orejas. Volvé lentamente.',
+    },
+  },
   bumper_dead_bug: {
     thumb: './assets/exercises/bumper-dead-bug/thumb.webp',
     phases: {

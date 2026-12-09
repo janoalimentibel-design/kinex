@@ -1,4 +1,6 @@
-import { TRAVEL_RULE, TRAVEL_TITLE, canRestoreBandBase, isTravelWeek, isHomeTravelRoutine, hasRecordedTravelWork, travelDayFor, travelExerciseVariants, travelPrescription } from '../logic/routineTravel';
+import { isHomeTravelRoutine, hasRecordedTravelWork, travelDayFor, travelExerciseVariants, travelPrescription } from '../logic/routineTravel';
+import { homePrescription, isHomeRoutine, routineDisplayTitle } from '../logic/homeRoutine';
+import { estimateWorkoutDuration } from '../logic/workoutDuration';
 import { RETIRED_EXERCISES } from '../data/gym';
 import ActivityLog from './ActivityLog';
 import { NOV16_DAYS, NOV16_ID, nov16Prescription } from '../logic/routineNov16';
@@ -41,6 +43,19 @@ function timeLabel(seconds: number): string {
   return seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds}s`;
 }
 
+function durationPart(seconds: number): string {
+  const rounded = Math.max(0, Math.round(seconds));
+  const minutes = Math.floor(rounded / 60);
+  const remainder = rounded % 60;
+  return minutes ? `${minutes} min${remainder ? ` ${remainder}s` : ''}` : `${remainder}s`;
+}
+
+function durationRange(minSeconds: number, maxSeconds: number): string {
+  const min = durationPart(minSeconds);
+  const max = durationPart(maxSeconds);
+  return min === max ? min : `${min} – ${max}`;
+}
+
 export default function Today({ ctx, notice, warnings, dismissNotice }: {
   ctx: Ctx;
   active: boolean;
@@ -49,18 +64,12 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
   dismissNotice: () => void;
 }) {
   const { data, allEx, session, curDate } = ctx;
-  const [loadingTravel, setLoadingTravel] = useState(false);
-  const loadTravelToday = async () => {
-    setLoadingTravel(true);
-    try { await ctx.loadReviewedRoutine(true); }
-    catch { /* The shared writer displays the storage error. */ }
-    finally { setLoadingTravel(false); }
-  };
   const [openEx, setOpenEx] = useState<Record<string, boolean>>({});
   useEffect(() => setOpenEx({}), [curDate]);
 
-  const homeRoutine = isHomeTravelRoutine(data) && curDate >= '2026-11-30';
-  const unassignedHomeDay = homeRoutine && !travelDayFor(session) && !hasRecordedTravelWork(session);
+  const homeMode = isHomeTravelRoutine(data) || isHomeRoutine(data);
+  const unassignedHomeDay = homeMode && !session.programTitle && !hasRecordedTravelWork(session) &&
+    !session.manuallyEdited && session.selectedExercises === undefined && session.programmed === undefined;
   const list = unassignedHomeDay ? [] : buildExerciseList(session, allEx, data.sessions);
   const travelDay = travelDayFor(session);
   const gymId = travelDay?.gym;
@@ -87,7 +96,8 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
   const d = new Date(`${curDate}T12:00:00`);
   const today = isoDate(new Date());
   const days = weekDays(curDate);
-  const format = FORMATS[session.format];
+  const displayTitle = routineDisplayTitle(session);
+  const duration = unassignedHomeDay ? null : estimateWorkoutDuration(session, allEx, data.sessions);
   const moveWeek = (offset: number) => {
     const next = new Date(`${curDate}T12:00:00`);
     next.setDate(next.getDate() + offset * 7);
@@ -148,21 +158,10 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
       {!travelDay && session.programTitle?.startsWith('Próxima semana · ') && (
         <div className="notice"><b>Borrador automático.</b> {session.programTitle}</div>
       )}
-      {!travelDay && !homeRoutine && curDate === today && isTravelWeek(today) && (
-        <div className="notice">
-          <b>Viaje con bandas</b>
-          <p>Abrí tu bloque de viaje desde acá. Si este día tiene registros, se conservan y se abre el próximo bloque disponible.</p>
-          <button className="btn btn-primary" disabled={loadingTravel} onClick={() => void loadTravelToday()}>
-            {loadingTravel ? 'Abriendo bloque…' : 'Abrir bloque con bandas'}
-          </button>
-        </div>
-      )}
       {travelDay && (
-        <div className="notice">
-          <b>Viaje con bandas · {session.programTitle?.slice(TRAVEL_TITLE.length + 3) ?? travelDay.label}</b>
-          <p>{TRAVEL_RULE}</p>
+        <>
           {travelVariantSlots.length > 0 && (
-            <details className="travel-variants" data-testid="travel-variants">
+            <details className="wkcard travel-variants" data-testid="travel-variants">
               <summary>Variantes opcionales · reemplazar un ejercicio</summary>
               <p>Elegí una variante para sustituir ese ejercicio y mantener la cantidad del día.</p>
               {travelVariantSlots.map(slot => {
@@ -195,12 +194,7 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
               })}
             </details>
           )}
-          {curDate === today && canRestoreBandBase(session) && (
-            <button className="btn btn-soft" disabled={loadingTravel} onClick={() => void loadTravelToday()}>
-              Restaurar base con bandas
-            </button>
-          )}
-          {switchHome && !homeRoutine && (
+          {switchHome && !homeMode && (
             <button className="btn btn-soft" onClick={() => ctx.editExercise({
               type: 'replace', id: activeHome,
               replacement: activeHome === home.kettlebell ? home.base : home.kettlebell,
@@ -208,13 +202,13 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
               {activeHome === home.kettlebell ? 'Volver al ejercicio base' : 'Cambiar a pesa rusa · ' + allEx[home.kettlebell].name}
             </button>
           )}
-          {!homeRoutine && gymId && !list.some(entry => entry.id === gymId) && (
+          {!homeMode && gymId && !list.some(entry => entry.id === gymId) && (
             <button className="btn btn-soft" disabled={session.saved}
               onClick={() => ctx.editExercise({ type: 'add', id: gymId })}>
               Tengo gimnasio · sumar {allEx[gymId]?.name}
             </button>
           )}
-        </div>
+        </>
       )}
       {data.plan.routineRevision === NOV16_ID && NOV16_DAYS.some(day => day.date === curDate) && (
         <div className="notice" data-testid="recovery-day">
@@ -225,13 +219,14 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
       )}
       {unassignedHomeDay && <div className="notice" data-testid="home-routine-rest">
         <b>Rutina con tus pesas y bandas</b>
-        <p>No queda un bloque pendiente para este día. Se conserva el orden de la rutina; no se generan ejercicios de gimnasio.</p>
+        <p>No queda un bloque pendiente para este día. Podés abrir otro día de tu rutina o elegir los grupos que querés trabajar.</p>
         <button className="btn btn-soft" onClick={() => ctx.setView('plan')}>Ver mi rutina</button>
+        <button className="btn btn-ghost" onClick={() => ctx.setModal({ type: 'combo' })}>☰ Cambiar grupos</button>
       </div>}
       {!unassignedHomeDay && <div>
         <div className="dayhead">
           <div className="dlabel">{`${DIAS[d.getDay()]} ${d.getDate()} ${MES[d.getMonth()]} · ${data.plan.week || 'Semana 1'} · ${data.plan.focus || 'Fuerza'}`}</div>
-          {session.programTitle && curDate >= today && <div className="program-title">{session.programTitle}</div>}
+          {displayTitle && curDate >= today && <div className="program-title">{displayTitle}</div>}
           <div className="focus">
             Sesión{' '}
             {displayedGroups.map((g, i) => (
@@ -239,13 +234,23 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
             ))}
           </div>
           <div className="meta">
-            <span>⏱ <b>{travelDay ? list.length > 5 ? '≈30–35 min + extras' : '≈30–35 min' : session.selectedExercises !== undefined || session.programmed?.length ? 'A tu ritmo' : format.duration}</b></span>
+            <span>⏱ <b data-testid="workout-duration">{duration?.label ?? 'A tu ritmo'}</b></span>
             <span>◎ <b>{list.length} ejercicios</b></span>
             <span><b>{displayedGroups.length}</b> grupos</span>
           </div>
         </div>
 
-        {!homeRoutine && <>
+        {duration && (
+          <details className="wkcard" data-testid="workout-duration-breakdown">
+            <summary>Ver tiempo por partes</summary>
+            <p>Entrada en calor: {durationPart(duration.warmupSeconds)}.</p>
+            <p>Trabajo de las series: {durationRange(duration.workMinSeconds, duration.workMaxSeconds)}.</p>
+            <p>Descansos: {durationPart(duration.restSeconds)}.</p>
+            <p>Cambios de ejercicio: {durationPart(duration.transitionSeconds)}.</p>
+            {duration.assumptions.length > 0 && <p>{duration.assumptions.join(' ')}</p>}
+          </details>
+        )}
+
         <p className="sh-sub">Al cambiar de formato se conservan tus ejercicios elegidos. Si cambiás un músculo, se conservan los del músculo que sigue. Lo ya realizado queda en Historial.</p>
         <div className="segwrap">
           <div className="seglabel">Formato</div>
@@ -284,9 +289,8 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
           </div>
         </div>
 
-        </>}
         <div className="actions">
-          {!homeRoutine && <button className="btn btn-ghost" onClick={() => ctx.setModal({ type: 'combo' })}>☰ Cambiar grupos</button>}
+          <button className="btn btn-ghost" onClick={() => ctx.setModal({ type: 'combo' })}>☰ Cambiar grupos</button>
           <button className="btn btn-ghost" onClick={() => ctx.setModal({ type: 'saveSession' })}>Sensaciones y notas</button>
           <button className="btn btn-ghost" onClick={() => ctx.setModal({ type: 'revisions' })}>Deshacer / versiones del día</button>
         </div>
@@ -355,7 +359,7 @@ function ExerciseCard({ ctx, entry, open, toggleOpen, toggleDone }: {
   const e = allEx[entry.id];
   if (!e) return <div className="ex"><div className="ex-head"><div className="nm">{session.exerciseLog?.find((item) => item.id === entry.id)?.name ?? entry.id}</div></div><button className="btn btn-danger" onClick={() => ctx.editExercise({ type: 'remove', id: entry.id })}>Quitar del día</button></div>;
   const done = completedIds(session).includes(entry.id);
-  const prescription = travelPrescription(session, entry.id) ?? (ctx.data.plan.routineRevision === NOV16_ID ? nov16Prescription(session.date, entry.id) : undefined);
+  const prescription = homePrescription(session, entry.id) ?? travelPrescription(session, entry.id) ?? (ctx.data.plan.routineRevision === NOV16_ID ? nov16Prescription(session.date, entry.id) : undefined);
   const load = e.modes.includes('peso') && e.modes.includes('sinpeso') ? 'mixto' : e.modes.includes('peso') ? 'con peso' : 'sin peso';
   const times = workTimes(prescription?.reps ?? e.reps);
 
