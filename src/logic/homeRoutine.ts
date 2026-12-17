@@ -19,7 +19,7 @@ export interface HomeDay {
 const main = 'Terminá con 2–3 repeticiones posibles en reserva y técnica estable.';
 const accessory = 'Terminá con 3–4 repeticiones posibles en reserva; priorizá control.';
 const weights = 'Usá tus pesas con una carga que puedas controlar, sin fijar kilos ni aumentos automáticos.';
-function reps(sets: number, low: number, high: number, seconds: number, rest: number, instruction: string, sides = 1): HomePrescription {
+export function reps(sets: number, low: number, high: number, seconds: number, rest: number, instruction: string, sides = 1): HomePrescription {
   return { sets: String(sets), reps: `${low === high ? low : `${low}–${high}`}${sides === 2 ? ' c/lado' : ''}`, rest: `${rest}s`,
     instruction: `${instruction} Ritmo orientativo: ${seconds}s por repetición. ${sides === 2 ? 'Completá los dos lados antes del descanso indicado.' : ''}`.trim(),
     workMinSeconds: low * seconds * sides, workMaxSeconds: high * seconds * sides, restSeconds: rest };
@@ -28,7 +28,7 @@ function hold(sets: number, low: number, high: number, rest: number, instruction
   return { sets: String(sets), reps: `${low}–${high}s${sides === 2 ? ' c/lado' : ''}`, rest: `${rest}s`, instruction,
     workMinSeconds: low * sides, workMaxSeconds: high * sides, restSeconds: rest };
 }
-function day(date: string, label: string, groups: GroupId[], prescriptions: Record<string, HomePrescription>): HomeDay {
+export function day(date: string, label: string, groups: GroupId[], prescriptions: Record<string, HomePrescription>): HomeDay {
   return { date, label, groups, ids: Object.keys(prescriptions), prescriptions };
 }
 
@@ -91,12 +91,12 @@ const allowed = new Set([...HOME_DAYS.flatMap(d => d.ids), 'band_sh_press', 'lat
   'lunge_static', 'lunge_lateral', 'sit_to_stand', 'hollow_regressed']);
 export function allowHomeExercise(exercise: CatalogExercise): boolean { return allowed.has(exercise.id); }
 
-function protectedDay(s: Session): boolean {
+export function protectedDay(s: Session): boolean {
   return hasActivity(s) || s.manuallyEdited === true || s.planner?.locked === true || Boolean(s.metrics || s.checkin ||
     s.exerciseLog?.length || Object.keys(s.completed).length || Object.values(s.setLogs ?? {}).some(sets => sets.length) ||
     s.extras.length || Object.keys(s.replacements).length);
 }
-function addDays(date: string, days: number): string {
+export function addDays(date: string, days: number): string {
   const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + days); return isoDate(d);
 }
 function previousHomeSuggestion(s: Session): boolean {

@@ -1,3 +1,4 @@
+import { applyGymRoutine, GYM_ID } from './gymRoutine';
 import { applyTravelRoutine } from './routineTravel';
 import { applyHomeRoutine, isHomeRoutine, HOME_ROUTINE_ID, HOME_ROUTINE_START } from './homeRoutine';
 import { GROUPS } from '../data/exercises';
@@ -30,6 +31,8 @@ export const WEEK_ROUTINE: { date: string; groups: GroupId[]; ids: string[] }[] 
 
 /** One-time, additive delivery. Never import/replace the user's database. */
 export function applyPublishedRoutine(data: AppData, today: string, force = false): AppData {
+  const gym = applyGymRoutine(data, today);
+  if (gym !== data || gym.plan.routineRevision === GYM_ID) return gym;
   const revision = data.plan.routineRevision ?? '';
   if (/^\d{4}-\d{2}-\d{2}/.test(revision) && revision.slice(0, 10) >= HOME_ROUTINE_START && revision !== HOME_ROUTINE_ID) return data;
   const home = applyHomeRoutine(data, today);

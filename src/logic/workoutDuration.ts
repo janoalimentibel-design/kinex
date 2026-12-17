@@ -1,3 +1,4 @@
+import { gymDay } from './gymRoutine';
 import type { CatalogExercise, Session } from '../db/schema';
 import { buildExerciseList, restSeconds } from './session';
 import { homePrescription } from './homeRoutine';
@@ -24,7 +25,7 @@ export function estimateWorkoutDuration(
   for (const entry of entries) {
     const exercise = all[entry.id];
     if (!exercise) return null;
-    const home = homePrescription(session, entry.id);
+    const home = gymDay(session)?.prescriptions[entry.id] ?? homePrescription(session, entry.id);
     const rx = home ?? travelPrescription(session, entry.id) ?? exercise;
     const sets = range(rx.sets);
     if (!sets || sets[0] < 1) return null;

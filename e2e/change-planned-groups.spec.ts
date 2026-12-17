@@ -10,6 +10,7 @@ test('published mobile routine allows every muscle choice and keeps old checks a
   await expect(page.locator('.proglab')).toHaveText(/^1 de 4 ejercicios/);
   await page.getByRole('button', { name: 'Cambiar grupos' }).click();
   await expect(page.locator('.grpchip')).toHaveCount(8);
+  for (const group of ['Espalda', 'Bíceps']) await page.getByRole('button', { name: group, exact: true }).click();
   await page.getByRole('button', { name: 'Pecho', exact: true }).click();
   await page.getByRole('button', { name: 'Tríceps', exact: true }).click();
   await page.getByRole('button', { name: 'Aplicar', exact: true }).click();

@@ -1,3 +1,4 @@
+import { gymDay } from './gymRoutine';
 import { TRAVEL_TITLE } from './routineTravel';
 import type { Session } from '../db/schema';
 import { activityLog, completedIds } from './activity';
@@ -39,8 +40,11 @@ export function editExercise(session: Session, edit: ExerciseEdit, all: Exercise
   }
   log = log.map((entry) => ({ ...entry, completed: completed[entry.id] ?? entry.completed }));
   return {
-    ...session, replacements, selectedExercises: [...new Set(selected)], completed, exerciseLog: log, setLogs,
+    ...session,
+    groups: edit.type === 'add' && !session.groups.includes(all[edit.id].group)
+      ? [...session.groups, all[edit.id].group] : session.groups,
+    replacements, selectedExercises: [...new Set(selected)], completed, exerciseLog: log, setLogs,
     manuallyEdited: edit.type === 'toggle' ? session.manuallyEdited : true,
-    programTitle: edit.type === 'toggle' || session.programTitle?.startsWith(TRAVEL_TITLE) ? session.programTitle : undefined,
+    programTitle: gymDay(session) || edit.type === 'toggle' || session.programTitle?.startsWith(TRAVEL_TITLE) ? session.programTitle : undefined,
   };
 }

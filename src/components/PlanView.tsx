@@ -1,3 +1,4 @@
+import { gymDay, GYM_ID } from '../logic/gymRoutine';
 import { TRAVEL_DAYS, TRAVEL_ID, TRAVEL_TITLE, isHomeTravelRoutine } from '../logic/routineTravel';
 import { homeRoutineDay, isHomeRoutine, routineDisplayTitle } from '../logic/homeRoutine';
 import { GYM_EQUIPMENT } from '../data/gym';
@@ -33,7 +34,7 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
   const sessions = Object.values(data.sessions).filter(hasActivity);
   const suggestion = nextSessionSuggestion(ctx.curDate, data.sessions, plan);
   const scheduledSessions = Object.values(data.sessions)
-    .filter((session) => isHomeRoutine(data)
+    .filter((session) => plan.routineRevision === GYM_ID ? Boolean(gymDay(session)) : isHomeRoutine(data)
       ? Boolean(homeRoutineDay(session))
       : plan.routineRevision === TRAVEL_ID
       ? session.programTitle?.startsWith(TRAVEL_TITLE)
@@ -146,6 +147,14 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
   return (
     <div className="plan">
       <Tracking ctx={ctx} />
+      {plan.routineRevision === GYM_ID && (
+        <div className="suggestion-card">
+          <h3>Gimnasio · Dos días con pesas</h3>
+          <p>{plan.objective}</p><p>{plan.notes}</p>
+          <button className="btn btn-primary" disabled={loadingRoutine} onClick={() => void loadReviewed()}>Abrir próxima sesión</button>
+          {routineError && <p role="alert">{routineError}</p>}
+        </div>
+      )}
       {isHomeRoutine(data) && (
         <div className="suggestion-card" data-testid="home-routine-plan">
           <h3>Rutina con tus pesas y bandas</h3>
@@ -269,7 +278,7 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
             <textarea value={plan.notes} onChange={(e) => set({ notes: e.target.value })} />
           </div>
         </div>
-        {!homeMode && <div className="suggestion-card">
+        {!homeMode && plan.routineRevision !== GYM_ID && <div className="suggestion-card">
           <div className="t">Sugerencia para {ctx.curDate}</div>
           <h3>{suggestion.groups.map((group) => GROUPS[group].label).join(' + ')}</h3>
           <p>{suggestion.reason}</p>
@@ -281,7 +290,7 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
         </div>}
         {scheduledSessions.length > 0 && (
           <div className="festival-routine">
-            <div className="t">{homeMode || plan.routineRevision === ROUTINE_ID || plan.routineRevision === OCT26_ID || plan.routineRevision === NOV2_ID || plan.routineRevision === NOV9_ID ? 'Sesiones programadas' : 'Próxima semana cargada'}</div>
+            <div className="t">{homeMode || plan.routineRevision === GYM_ID || plan.routineRevision === ROUTINE_ID || plan.routineRevision === OCT26_ID || plan.routineRevision === NOV2_ID || plan.routineRevision === NOV9_ID ? 'Sesiones programadas' : 'Próxima semana cargada'}</div>
             <p>Abrí cada día para ver los ejercicios. Los días realizados se conservan, aunque difieran de la propuesta nueva.</p>
             {scheduledSessions.map((session) => (
               <button key={session.date} className="routine-session" onClick={() => { ctx.setCurDate(session.date); ctx.setView('today'); }}>

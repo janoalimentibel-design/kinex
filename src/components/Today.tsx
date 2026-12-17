@@ -1,3 +1,4 @@
+import { gymDay } from '../logic/gymRoutine';
 import { isHomeTravelRoutine, hasRecordedTravelWork, travelDayFor, travelExerciseVariants, travelPrescription } from '../logic/routineTravel';
 import { homePrescription, isHomeRoutine, routineDisplayTitle } from '../logic/homeRoutine';
 import { estimateWorkoutDuration } from '../logic/workoutDuration';
@@ -251,7 +252,7 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
           </details>
         )}
 
-        <p className="sh-sub">Al cambiar de formato se conservan tus ejercicios elegidos. Si cambiás un músculo, se conservan los del músculo que sigue. Lo ya realizado queda en Historial.</p>
+        <p className="sh-sub">La rutina es una sugerencia. Sumá músculos en «Cambiar grupos» y ejercicios con «+ ejercicio», sin límite de dos. Al cambiar de formato se conservan tus ejercicios elegidos. Si cambiás un músculo, se conservan los del músculo que sigue. Lo ya realizado queda en Historial.</p>
         <div className="segwrap">
           <div className="seglabel">Formato</div>
           <div className="segment">
@@ -359,7 +360,7 @@ function ExerciseCard({ ctx, entry, open, toggleOpen, toggleDone }: {
   const e = allEx[entry.id];
   if (!e) return <div className="ex"><div className="ex-head"><div className="nm">{session.exerciseLog?.find((item) => item.id === entry.id)?.name ?? entry.id}</div></div><button className="btn btn-danger" onClick={() => ctx.editExercise({ type: 'remove', id: entry.id })}>Quitar del día</button></div>;
   const done = completedIds(session).includes(entry.id);
-  const prescription = homePrescription(session, entry.id) ?? travelPrescription(session, entry.id) ?? (ctx.data.plan.routineRevision === NOV16_ID ? nov16Prescription(session.date, entry.id) : undefined);
+  const prescription = gymDay(session)?.prescriptions[entry.id] ?? homePrescription(session, entry.id) ?? travelPrescription(session, entry.id) ?? (ctx.data.plan.routineRevision === NOV16_ID ? nov16Prescription(session.date, entry.id) : undefined);
   const load = e.modes.includes('peso') && e.modes.includes('sinpeso') ? 'mixto' : e.modes.includes('peso') ? 'con peso' : 'sin peso';
   const times = workTimes(prescription?.reps ?? e.reps);
 

@@ -25,7 +25,7 @@ function priorSessions(): Session[] {
 async function initialize(page: Page) {
   await page.clock.install({ time: new Date('2026-12-09T12:00:00') });
   await page.goto('/');
-  await expect(page.locator('.version')).toHaveText('v3.72');
+  await expect(page.locator('.version')).toHaveText('v3.73');
   const sessions = priorSessions();
   await page.evaluate(async ({ sessions, plan }) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -88,6 +88,7 @@ test('changing both groups keeps populated home-only choices on focus and reload
   await open.click();
   const dialog = page.getByRole('dialog', { name: 'Cambiar grupos', exact: true });
   await expect(dialog).toBeVisible();
+  for (const group of currentGroups) await dialog.getByRole('button', { name: group, exact: true }).click();
   for (const group of chosen) await dialog.getByRole('button', { name: group, exact: true }).click();
   await dialog.getByRole('button', { name: 'Aplicar', exact: true }).click();
   await expect(dialog).not.toBeVisible();

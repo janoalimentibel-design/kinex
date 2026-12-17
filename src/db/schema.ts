@@ -73,9 +73,9 @@ export const zSession = zSessionV1.extend({
   gymMinutes: z.number().finite().min(0).max(1440).optional(),
   trainingCalories: z.number().finite().min(0).optional(),
   trainingCaloriesIncludeAerobic: z.boolean().optional(),
-  // Las sesiones nuevas pueden ser de un único grupo para registrar cardio solo.
+  // Las sesiones admiten uno o más grupos elegidos libremente.
   // Las importaciones v1 se siguen validando con la tupla histórica de dos grupos.
-  groups: z.array(zGroupId).min(1).max(2),
+  groups: z.array(zGroupId).min(1),
   // El check-in anterior sigue admitido en backups; setLogs registra ejecución real.
   checkin: zCheckin.nullable().optional(),
   setLogs: z.record(z.string(), z.array(zSetEntry)).optional(),

@@ -27,13 +27,12 @@ export function Sheet({ modal, ctx }: { modal: NonNullable<ModalState>; ctx: Ctx
 }
 
 function ComboSheet({ ctx }: { ctx: Ctx }) {
-  const [picked, setPicked] = useState<GroupId[]>([...ctx.session.groups]);
+  const [picked, setPicked] = useState<GroupId[]>(() => [...new Set([...ctx.session.groups, ...buildExerciseList(ctx.session, ctx.allEx, ctx.data.sessions).map(entry => entry.group)])]);
 
   const toggle = (g: GroupId) =>
     setPicked((a) => {
       if (a.includes(g)) return a.filter((x) => x !== g);
-      const next = a.length >= 2 ? a.slice(1) : a.slice();
-      return [...next, g];
+      return [...a, g];
     });
 
   const apply = (groups: GroupId[]) => {
@@ -47,7 +46,7 @@ function ComboSheet({ ctx }: { ctx: Ctx }) {
     <>
       <div className="grip"></div>
       <h3>Cambiar grupos</h3>
-      <div className="sh-sub">Elegí 2 grupos para fuerza, o Aeróbico solo para registrarlo aparte.</div>
+      <div className="sh-sub">Marcá todos los grupos que quieras sumar. Desmarcá solo los que quieras quitar. Podés agregar más ejercicios en cada grupo.</div>
       <div className="grpchips">
         {(Object.entries(GROUPS) as [GroupId, (typeof GROUPS)[GroupId]][]).map(([k, g]) => (
           <button type="button" key={k} className={`grpchip ${picked.includes(k) ? 'on' : ''}`} aria-pressed={picked.includes(k)} onClick={() => toggle(k)}>{g.label}</button>
@@ -55,15 +54,12 @@ function ComboSheet({ ctx }: { ctx: Ctx }) {
       </div>
       <button
         className="btn btn-primary"
-        onClick={() => {
-          if (picked.length === 1 && picked[0] === 'aerobico') { apply(['aerobico']); return; }
-          if (picked.length !== 2) { alert('Elegí 2 grupos, o solo Aeróbico.'); return; }
-          apply([picked[0], picked[1]]);
-        }}
+        disabled={!picked.length}
+        onClick={() => apply(picked)}
       >
         Aplicar
       </button>
-      <div className="sh-sub" style={{ marginTop: 16 }}>Combinaciones rápidas</div>
+      <div className="sh-sub" style={{ marginTop: 16 }}>Combinaciones rápidas · reemplazan la selección</div>
       {COMBOS.map((c, i) => (
         <div className="swap-item" key={i} onClick={() => apply([c[0], c[1]])}>
           <div className="si-n">
@@ -86,7 +82,8 @@ function ComboSheet({ ctx }: { ctx: Ctx }) {
 
 function AddToGroupSheet({ ctx, group }: { ctx: Ctx; group: GroupId }) {
   const current = buildExerciseList(ctx.session, ctx.allEx, ctx.data.sessions).map((x) => x.id);
-  const opts = candidates(ctx.allEx, group, 'mix', true).filter((e) => !RETIRED_EXERCISES.has(e.id) && !current.includes(e.id));
+  const [chosenGroup, setChosenGroup] = useState(group);
+  const opts = candidates(ctx.allEx, chosenGroup, 'mix', true).filter((e) => !RETIRED_EXERCISES.has(e.id) && !current.includes(e.id));
 
   const add = (id: string) => {
     ctx.editExercise({ type: 'add', id });
@@ -96,7 +93,13 @@ function AddToGroupSheet({ ctx, group }: { ctx: Ctx; group: GroupId }) {
   return (
     <>
       <div className="grip"></div>
-      <h3>{GROUPS[group].label} · agregar</h3>
+      <h3>{GROUPS[chosenGroup].label} · agregar</h3>
+      <div className="field">
+        <label htmlFor="add-group">Grupo del ejercicio</label>
+        <select id="add-group" value={chosenGroup} onChange={event => setChosenGroup(event.target.value as GroupId)}>
+          {Object.entries(GROUPS).map(([id, g]) => <option key={id} value={id}>{g.label}</option>)}
+        </select>
+      </div>
       <div className="sh-sub">Incluye ejercicios avanzados para elegir manualmente.</div>
       {opts.length ? opts.map((e) => (
         <div className="swap-item" key={e.id} onClick={() => add(e.id)}>

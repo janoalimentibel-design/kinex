@@ -1123,6 +1123,20 @@ export const REAL_IMAGES: Record<string, ExerciseImages> = {
       Final: './assets/exercises/straight-bar-pressdown/final.webp',
     },
   },
+  lying_leg_raise: {
+    thumb: './assets/exercises/lying-leg-raise/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/lying-leg-raise/inicio.webp',
+      Medio: './assets/exercises/lying-leg-raise/medio.webp',
+      Final: './assets/exercises/lying-leg-raise/final.webp',
+    },
+    note: 'Vista lateral. Las dos piernas se mueven juntas.',
+    instructions: {
+      Inicio: 'Apoyá cabeza, espalda y brazos. Mantené los pies tan altos como necesites para no arquear la cintura.',
+      Medio: 'Exhalá y levantá las piernas juntas, con las rodillas apenas flexionadas.',
+      Final: 'Frená con los pies sobre las caderas y la pelvis apoyada. Bajá despacio.',
+    },
+  },
   hanging_leg_raise: {
     thumb: './assets/exercises/hanging-leg-raise/thumb.webp',
     phases: {
