@@ -151,7 +151,7 @@ export default function PlanView({ ctx }: { ctx: Ctx }) {
       {gymMode && (
         <div className="suggestion-card">
           <h3>Gimnasio · {plan.routineRevision === THREE_ID ? 'Tres' : 'Dos'} días con pesas</h3>
-          <p>{plan.objective}</p><p>{plan.notes}</p>
+          <p>{plan.routineRevision === THREE_ID ? 'Las sesiones pendientes se ajustan a lo que marcaste el día anterior. Abrí cada fecha para ver la selección con pesas y poleas.' : plan.objective}</p><p>{plan.notes}</p>
           <button className="btn btn-primary" disabled={loadingRoutine} onClick={() => void loadReviewed()}>Abrir próxima sesión</button>
           {routineError && <p role="alert">{routineError}</p>}
         </div>

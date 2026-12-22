@@ -1,3 +1,4 @@
+import { refreshGymDays } from './gymRoutine';
 import { rollTravelSessions } from './routineTravel';
 import { NOV9_ID, NOV9_SECOND_ID, NOV9_THIRD_ID, isUntouchedNov9Adjustment, reconcileNov9Activity } from './routineNov9';
 import { CATALOG, GROUPS } from '../data/exercises';
@@ -7,6 +8,7 @@ import { adjacentGroups, buildExerciseList, isoDate, suggestedGroups } from './s
 
 /** Repair pending conflicts on startup and after edits, without rewriting activity. */
 export function rebalancePending(data: AppData, today: string, keepDate?: string): AppData {
+  data = refreshGymDays(data, today, keepDate);
   data = rollTravelSessions(reconcileNov9Activity(data, today, keepDate), today, keepDate);
   const sessions = { ...data.sessions };
   const all = { ...CATALOG, ...data.custom };

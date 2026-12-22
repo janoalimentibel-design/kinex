@@ -1,4 +1,4 @@
-import { gymDay } from '../logic/gymRoutine';
+import { gymDay, useGymSuggestion } from '../logic/gymRoutine';
 import { isHomeTravelRoutine, hasRecordedTravelWork, travelDayFor, travelExerciseVariants, travelPrescription } from '../logic/routineTravel';
 import { homePrescription, isHomeRoutine, routineDisplayTitle } from '../logic/homeRoutine';
 import { estimateWorkoutDuration } from '../logic/workoutDuration';
@@ -97,6 +97,7 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
   const d = new Date(`${curDate}T12:00:00`);
   const today = isoDate(new Date());
   const days = weekDays(curDate);
+  const gymReset = useGymSuggestion(session, data, today);
   const displayTitle = routineDisplayTitle(session);
   const duration = unassignedHomeDay ? null : estimateWorkoutDuration(session, allEx, data.sessions);
   const moveWeek = (offset: number) => {
@@ -225,6 +226,13 @@ export default function Today({ ctx, notice, warnings, dismissNotice }: {
         <button className="btn btn-ghost" onClick={() => ctx.setModal({ type: 'combo' })}>☰ Cambiar grupos</button>
       </div>}
       {!unassignedHomeDay && <div>
+        {gymReset !== session && gymReset.selectedExercises?.join() !== list.map(e => e.id).join() && (
+          <details className="notice">
+            <summary>Ver propuesta de gimnasio sin repetir lo de ayer</summary>
+            <p>{gymReset.selectedExercises?.map(id => allEx[id]?.name).join(' · ')}</p>
+            <button className="btn btn-soft" onClick={ctx.useGymSuggestion}>Reemplazar mi selección por esta propuesta</button>
+          </details>
+        )}
         <div className="dayhead">
           <div className="dlabel">{`${DIAS[d.getDay()]} ${d.getDate()} ${MES[d.getMonth()]} · ${data.plan.week || 'Semana 1'} · ${data.plan.focus || 'Fuerza'}`}</div>
           {displayTitle && curDate >= today && <div className="program-title">{displayTitle}</div>}

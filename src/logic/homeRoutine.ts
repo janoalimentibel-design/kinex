@@ -1,3 +1,4 @@
+import { GROUPS } from '../data/exercises';
 import type { AppData } from '../db/bootstrap';
 import type { CatalogExercise, GroupId, Session } from '../db/schema';
 import { completedIds, hasActivity } from './activity';
@@ -84,6 +85,9 @@ export function homePrescription(session: Session, id: string): HomePrescription
   return homeRoutineDay(session)?.prescriptions[id];
 }
 export function routineDisplayTitle(session: Session): string | undefined {
+  if (session.programTitle?.startsWith('Gimnasio ')) {
+    return session.programTitle.split(' · ')[0] + ' · ' + session.groups.map(g => GROUPS[g].label).join(' + ');
+  }
   return homeRoutineDay(session)?.label ?? session.programTitle?.replace(/^Viaje · Semana con bandas · /, '').replace(/^Viaje con bandas · /, '');
 }
 const allowed = new Set([...HOME_DAYS.flatMap(d => d.ids), 'band_sh_press', 'lat_raise_band', 'curl_band', 'hammer_band',

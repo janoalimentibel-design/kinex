@@ -1123,6 +1123,34 @@ export const REAL_IMAGES: Record<string, ExerciseImages> = {
       Final: './assets/exercises/straight-bar-pressdown/final.webp',
     },
   },
+  cable_pallof: {
+    thumb: './assets/exercises/cable-pallof/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/cable-pallof/inicio.webp',
+      Medio: './assets/exercises/cable-pallof/medio.webp',
+      Final: './assets/exercises/cable-pallof/final.webp',
+    },
+    note: 'El recuadro muestra la vista desde arriba. La polea queda a un costado.',
+    instructions: {
+      Inicio: 'Manija al pecho, pies firmes y cable tenso.',
+      Medio: 'Empujá al frente sin girar hacia la máquina.',
+      Final: 'Brazos extendidos, pecho y cadera al frente. Sostené dos segundos y volvé.',
+    },
+  },
+  cable_face_pull: {
+    thumb: './assets/exercises/cable-face-pull/thumb.webp',
+    phases: {
+      Inicio: './assets/exercises/cable-face-pull/inicio.webp',
+      Medio: './assets/exercises/cable-face-pull/medio.webp',
+      Final: './assets/exercises/cable-face-pull/final.webp',
+    },
+    note: 'El recuadro muestra la vista de frente.',
+    instructions: {
+      Inicio: 'Mirá a la polea con el cable tenso y una punta en cada mano.',
+      Medio: 'Abrí los codos sin acercar los hombros a las orejas.',
+      Final: 'Manos a los lados de la cara, codos a la altura de los hombros. Volvé despacio.',
+    },
+  },
   lying_leg_raise: {
     thumb: './assets/exercises/lying-leg-raise/thumb.webp',
     phases: {

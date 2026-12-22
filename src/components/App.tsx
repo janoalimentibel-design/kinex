@@ -1,4 +1,4 @@
-import { activeGymDay, GYM_ID, THREE_ID } from '../logic/gymRoutine';
+import { activeGymDay, useGymSuggestion, GYM_ID, THREE_ID } from '../logic/gymRoutine';
 import { allowHomeExercise, isHomeRoutine, homeRoutineDay, HOME_ROUTINE_ID } from '../logic/homeRoutine';
 import { isHomeTravelRoutine } from '../logic/routineTravel';
 import { TRAVEL_TITLE, TRAVEL_ID, travelDayFor, useTravelBlockToday } from '../logic/routineTravel';
@@ -141,7 +141,8 @@ export default function App() {
     setCurDate: (date) => setCurDate(date),
     setView,
     setModal,
-    patchSession: (patch) => updateDay((previous, current) => editSession(previous, typeof patch === 'function' ? patch(previous) : patch, { ...CATALOG, ...current.custom }, current.sessions, undefined, isHomeRoutine(current) || isHomeTravelRoutine(current) ? allowHomeExercise : undefined)),
+    useGymSuggestion: () => updateDay((previous, current) => useGymSuggestion(previous, current, isoDate(new Date()))),
+    patchSession: (patch) => updateDay((previous, current) => editSession(previous, typeof patch === 'function' ? patch(previous) : patch, { ...CATALOG, ...current.custom }, current.sessions, undefined, isHomeRoutine(current) || isHomeTravelRoutine(current) ? allowHomeExercise : undefined, current.plan.routineRevision === THREE_ID || current.plan.routineRevision === GYM_ID)),
     editExercise: (edit) => updateDay((previous, current) => editExercise(previous, edit, { ...CATALOG, ...current.custom }, current.sessions)),
     saveActivityData: (date, patch, expectedSignature) => {
       const captured = structuredClone(patch);
@@ -232,7 +233,7 @@ export default function App() {
           <div className="streak">
             <div className="n">{savedCount}</div>
             <div className="l">sesiones</div>
-            <div className="version">v3.74</div>
+            <div className="version">v3.75</div>
           </div>
         </div>
       </div>

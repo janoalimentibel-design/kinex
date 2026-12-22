@@ -28,6 +28,7 @@ export interface Ctx {
   setCurDate(date: string): void;
   setView(view: View): void;
   setModal(modal: ModalState): void;
+  useGymSuggestion(): void;
   patchSession(patch: Partial<Session> | ((session: Session) => Partial<Session>)): void;
   editExercise(edit: ExerciseEdit): void;
   saveActivityData(date: string, patch: import('../logic/aerobic').ActivityData, expectedSignature: string): Promise<void>;

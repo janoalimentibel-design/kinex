@@ -1,4 +1,6 @@
 import type { AppData } from '../db/bootstrap';
+import { CATALOG } from '../data/exercises';
+import { activityGroups, completedIds } from './activity';
 import type { Session } from '../db/schema';
 import { addDays, day, homeRoutineDay, protectedDay, reps } from './homeRoutine';
 import { isUntouchedAutomaticDraft } from './pendingCorePreferences';
@@ -29,7 +31,7 @@ const days = [
 export const THREE_ID = '2026-12-21-gym-r1';
 const heavy = (cue: string) => reps(4, 8, 10, 4, 120, cue + ' ' + main);
 const accessory = (cue: string) => reps(3, 10, 12, 4, 80, cue + ' ' + control);
-const three = [
+const original = [
   day('2026-12-21', 'Gimnasio A · Pecho, hombros y tríceps', ['pecho','hombro','tricep'], {
     bench_press: heavy('Usá soportes de seguridad o ayuda para la barra. Apoyá bien los pies.'),
     incline_bench_press: heavy('Usá mancuernas y una inclinación moderada.'),
@@ -63,8 +65,26 @@ const three = [
   }),
 ];
 
+// Keep the original titles as stable slot identifiers in existing backups.
+const three = original.map((d, i) => {
+  const changes: Record<string, [string, ReturnType<typeof reps>]> = {
+    external_rot: ['french_press', accessory('Usá una barra EZ liviana y mantené los brazos quietos al flexionar los codos.')],
+    lunge_back_assist: ['reverse_lunge_db', reps(3, 6, 6, 4, 80, 'Una mancuerna a cada lado. Alterná pasos hacia atrás sin perder el equilibrio. ' + control, 2)],
+    hams_bridge_steps: ['romanian_deadlift', accessory('Mancuernas cerca de las piernas. Llevá la cadera atrás y frená antes de redondear la espalda. ' + control)],
+    lying_leg_raise: ['bumper_dead_bug', reps(3, 6, 8, 5, 80, 'Disco liviano. Acortá el recorrido antes de perder el apoyo lumbar. ' + control)],
+    side_plank: ['cable_pallof', reps(3, 6, 6, 4, 80, 'Polea a la altura del pecho. Alejá las manos sin dejar que el torso gire. ' + control, 2)],
+    face_pull_h: ['cable_face_pull', accessory('Polea alta y cuerda. Separá los extremos al acercarlos a la cara. ' + control)],
+  };
+  const order = i === 1 ? [0,1,4,2,3,5,6,7] : i === 0 ? [0,1,2,3,4,6,7,5] : d.ids.map((_, n) => n);
+  return day(d.date, d.label, d.groups, Object.fromEntries(order.map(n => {
+    const id = d.ids[n];
+    return changes[id] ?? [id, d.prescriptions[id]];
+  })));
+});
+const prescriptions = Object.fromEntries([...original, ...three].flatMap(d => Object.entries(d.prescriptions)));
 export function activeGymDay(s: Session, revision?: string) {
-  return (revision === THREE_ID ? three : days).find(d => s.programTitle === d.label);
+  const match = (revision === THREE_ID ? three : days).find(d => s.programTitle === d.label);
+  return match && revision === THREE_ID ? { ...match, prescriptions } : match;
 }
 export function gymDay(s: Session) { return activeGymDay(s, THREE_ID) ?? activeGymDay(s, GYM_ID); }
 
@@ -72,15 +92,17 @@ export function applyGymRoutine(data: AppData, today: string): AppData {
   const revision = data.plan.routineRevision;
   const nextWeek = revision === THREE_ID || today >= '2026-12-19';
   const id = nextWeek ? THREE_ID : GYM_ID;
-  const templates = nextWeek ? three : days;
+  // Opening the update on Tuesday must not install Monday as today's workout.
+  const templates = !nextWeek ? days : today <= three[2].date
+    ? three.filter(d => d.date >= today) : three;
   const installed = revision === id;
-  if (!installed && (today < '2026-12-17' || today > '2026-12-27' || (data.plan.routineRevision ?? '').slice(0,10) >= templates[0].date)) return data;
+  if (!installed && (today < '2026-12-17' || today > '2026-12-27' || (data.plan.routineRevision ?? '').slice(0,10) >= id.slice(0,10))) return data;
   const sessions = { ...data.sessions };
   const pending = installed
     ? Object.values(sessions).filter(s => activeGymDay(s, id) && !protectedDay(s)).sort((a,b) => a.date.localeCompare(b.date))
-    : templates.map(d => ({ ...createSession(d.date), groups: [...d.groups], mode: 'mix' as const, format: nextWeek ? 'long' as const : 'ext' as const,
+    : templates.map(d => ({ ...createSession(d.date), groups: [...d.groups], mode: nextWeek ? 'peso' as const : 'mix' as const, format: nextWeek ? 'long' as const : 'ext' as const,
         selectedExercises: [...d.ids], programTitle: d.label }));
-  if (installed && !pending.some(s => s.date < today)) return data;
+  if (installed && !pending.some(s => s.date < today)) return refreshGymDays(data, today);
   if (installed) for (const s of pending) delete sessions[s.date];
   let next = today;
   for (const s of pending) {
@@ -93,13 +115,82 @@ export function applyGymRoutine(data: AppData, today: string): AppData {
     sessions[next] = { ...s, date: next };
     next = addDays(next, 1);
   }
-  if (installed) return { ...data, sessions };
-  if (nextWeek) return { ...data, sessions, plan: { ...data.plan, routineRevision: THREE_ID, reviewedWeek: '2026-12-21',
+  if (installed) return refreshGymDays({ ...data, sessions }, today);
+  if (nextWeek) return refreshGymDays({ ...data, sessions, plan: { ...data.plan, routineRevision: THREE_ID, reviewedWeek: '2026-12-21',
     week: '21–23 dic', focus: 'Fuerza con pesas', secondary: 'Tres sesiones de gimnasio',
     objective: 'Lunes · Pecho, hombros y tríceps. Martes · Piernas y abdomen. Miércoles · Espalda, bíceps y hombros posteriores.',
-    notes: 'Cada día incluye 5 minutos de entrada en calor y 50–55 minutos de fuerza con pausas y cambios de ejercicio. Dejá 2–3 repeticiones en reserva. Podés sumar grupos y ejercicios a tu gusto.' } };
+    notes: 'Cada día incluye 5 minutos de entrada en calor y 50–55 minutos de fuerza con pausas y cambios de ejercicio. Dejá 2–3 repeticiones en reserva. Podés sumar grupos y ejercicios a tu gusto.' } }, today);
   return { ...data, sessions, plan: { ...data.plan, routineRevision: GYM_ID, reviewedWeek: '2026-12-14',
     week: 'Gimnasio · desde el 18 dic', focus: 'Fuerza con pesas', secondary: 'Dos sesiones en orden',
     objective: 'A · Empuje y cuádriceps. B · Tirón, glúteos, isquios y abdomen. Si faltás, seguí por la sesión pendiente.',
     notes: 'Empezá con cinco minutos de entrada en calor. Elegí una carga que te deje 2–3 repeticiones en reserva. Registrá los kilos de cada serie.' } };
+}
+
+// Re-evaluate untouched suggestions against actual checks, not the names of
+// yesterday's planned groups. Future previews also respect the preceding draft.
+export function gymSuggestion(s: Session, data: AppData, today: string): Session | undefined {
+  const slot = three.find(d => d.label === s.programTitle) ?? three.find(d => d.date === s.date);
+  if (!slot || data.plan.routineRevision !== THREE_ID) return;
+  const prior = data.sessions[addDays(s.date, -1)];
+  const all = { ...CATALOG, ...data.custom };
+  const blocked = new Set(prior ? activityGroups(prior, all) : []);
+  if (prior && prior.date >= today && !blocked.size) for (const g of prior.groups) blocked.add(g);
+  const done = new Set(prior ? completedIds(prior) : []);
+  const week = new Set(Object.values(data.sessions)
+    .filter(day => day.date >= three[0].date && day.date < s.date).flatMap(completedIds));
+  const allowed = (id: string) => !done.has(id) && !blocked.has(CATALOG[id].group);
+  const ranked = [slot, ...three.filter(d => d !== slot)];
+  const score = (d: typeof slot) => d.ids.filter(id => !allowed(id)).length * 100 +
+    d.ids.filter(id => week.has(id)).length * 2 + (d === slot ? 0 : 1);
+  ranked.sort((a,b) => score(a) - score(b));
+  const ids: string[] = [];
+  const groups = new Set<Session['groups'][number]>();
+  for (const d of ranked) {
+    for (const id of d.ids) {
+      const group = CATALOG[id].group;
+      if (ids.length === 8 || !allowed(id) || (groups.size === 3 && !groups.has(group))) continue;
+      ids.push(id);
+      groups.add(group);
+    }
+  }
+  // A mixed prior session can touch all three blocks. Fill only from
+  // rested muscles, even if there are too few to offer eight exercises.
+  if (ids.length < 8) {
+    const available = ranked.flatMap(d => d.ids).filter(allowed);
+    const bySize = [...new Set(available.map(id => CATALOG[id].group))].sort((a,b) =>
+      available.filter(id => CATALOG[id].group === b).length - available.filter(id => CATALOG[id].group === a).length);
+    ids.length = 0;
+    groups.clear();
+    for (const id of available) {
+      const group = CATALOG[id].group;
+      if (ids.length < 8 && bySize.slice(0,3).includes(group)) { ids.push(id); groups.add(group); }
+    }
+  }
+  if (!ids.length) return { ...s, selectedExercises: [], mode: 'peso' };
+  return { ...s, groups: [...groups], selectedExercises: ids, programTitle: slot.label, mode: 'peso', format: 'long' };
+}
+
+export function refreshGymDays(data: AppData, today: string, keepDate?: string): AppData {
+  if (data.plan.routineRevision !== THREE_ID) return data;
+  const sessions = { ...data.sessions };
+  let changed = false;
+  for (const date of Object.keys(sessions).sort()) {
+    const s = sessions[date];
+    if (date < today || date === keepDate || !activeGymDay(s, THREE_ID) || protectedDay(s)) continue;
+    const next = gymSuggestion(s, { ...data, sessions }, today);
+    if (!next || (s.mode === next.mode && s.groups.join() === next.groups.join() &&
+        s.selectedExercises?.join() === next.selectedExercises?.join())) continue;
+    sessions[date] = next;
+    changed = true;
+  }
+  return changed ? { ...data, sessions } : data;
+}
+
+/** Explicit recovery for a manually edited proposal. A real check or set always wins. */
+export function useGymSuggestion(s: Session, data: AppData, today: string): Session {
+  if (s.date < today || s.saved || s.planner?.locked || completedIds(s).length ||
+      Object.values(s.setLogs ?? {}).some(sets => sets.length)) return s;
+  const suggested = gymSuggestion(s, data, today);
+  if (!suggested?.selectedExercises?.length) return s;
+  return { ...suggested, extras: [], replacements: {}, programmed: undefined, manuallyEdited: true };
 }

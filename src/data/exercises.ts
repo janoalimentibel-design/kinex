@@ -225,6 +225,32 @@ export const CATALOG: Record<string, CatalogExercise> = {
   "straight_bar_pressdown": {"id":"straight_bar_pressdown","name":"Jalón de tríceps con barra recta","group":"tricep","modes":["peso"],"level":"Inicial","sets":"3","reps":"10–15","rest":"60s","tags":["polea","tríceps","barra recta"],"cues":["Agarre prono y codos pegados","Empujá barra hacia muslos hasta extender","Volvé lento sin mover hombros"],"errors":["Despegar codos del torso","Usar impulso de tronco"],"notes":"Variante estable de pressdown en polea."},
   "preacher_curl": {"id":"preacher_curl","name":"Curl predicador","group":"bicep","modes":["peso"],"level":"Inicial","sets":"3","reps":"10–15","rest":"60s","tags":["bíceps","banco","aislamiento"],"cues":["Apoyá brazo completo sobre el banco","Subí sin despegar el codo","Bajá lento sin bloquear de golpe"],"errors":["Levantar el codo del apoyo","Usar carga excesiva al estirar abajo"],"notes":"Curl guiado para aislar bíceps."},
   "crunch": {"id":"crunch","name":"Crunch abdominal clásico","group":"core","modes":["sinpeso"],"level":"Inicial","sets":"3","reps":"12–20","rest":"45s","tags":["abdomen","flexión"],"cues":["Boca arriba con pies apoyados","Elevá hombros sin tirar del cuello","Exhalá al subir y bajá lento"],"errors":["Tirar de la cabeza","Subir el torso entero con impulso"],"notes":"Flexión abdominal básica con rango corto."},
+  cable_pallof: {
+    id: 'cable_pallof', name: 'Press Pallof en polea regulable', group: 'core',
+    modes: ['peso'], level: 'Progresivo', sets: '3', reps: '6 c/lado', rest: '45–60s',
+    tags: ['anti-rotación', 'polea', 'abdomen'],
+    cues: [
+      'Poné la polea a la altura del pecho. Parate de costado a la máquina, con los pies separados al ancho de los hombros.',
+      'Agarrá la manija con ambas manos contra el pecho y alejate un paso hasta tensar el cable.',
+      'Estirá los brazos al frente sin girar el pecho ni la cadera hacia la polea. Sostené dos segundos y volvé al pecho.',
+      'Después de seis repeticiones, girá media vuelta y repetí con el otro costado hacia la máquina.',
+    ],
+    errors: ['Girar con el cable', 'Inclinarte hacia el lado contrario para compensar', 'Contener la respiración'],
+    notes: 'El abdomen resiste el tirón lateral. Elegí una carga que te permita mantener hombros y pelvis quietos. Descansá al completar ambos lados.',
+  },
+  cable_face_pull: {
+    id: 'cable_face_pull', name: 'Face pull con cuerda en polea alta', group: 'hombro',
+    modes: ['peso'], level: 'Progresivo', sets: '3', reps: '10–12', rest: '60s',
+    tags: ['hombro posterior', 'polea', 'cuerda'],
+    cues: [
+      'Colocá la cuerda en una polea apenas por encima de los ojos. Mirá a la máquina y tomá una punta con cada mano.',
+      'Retrocedé hasta tensar el cable con los brazos extendidos y los pies firmes.',
+      'Tirá hacia la frente abriendo los codos a la altura de los hombros. Separá las puntas hasta que las manos queden a los lados de la cara.',
+      'Pausá un segundo y estirá los brazos despacio sin dejar caer las placas.',
+    ],
+    errors: ['Encoger los hombros hacia las orejas', 'Llevar la cuerda al pecho', 'Inclinar el tronco hacia atrás para mover más peso'],
+    notes: 'Buscá el esfuerzo detrás de los hombros y entre los omóplatos. Los codos se abren hacia afuera mientras el cuello queda largo y relajado.',
+  },
   lying_leg_raise: {
     id: 'lying_leg_raise', name: 'Elevación de piernas acostado en colchoneta', group: 'core',
     modes: ['sinpeso'], level: 'Progresivo', sets: '2', reps: '8–12', rest: '45s',

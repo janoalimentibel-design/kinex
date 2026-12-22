@@ -1,3 +1,5 @@
+import { gymChoices, gymPool } from '../logic/gymSelection';
+import { GYM_ID, THREE_ID } from '../logic/gymRoutine';
 import { RETIRED_EXERCISES } from '../data/gym';
 // Todos los bottom-sheets de la app — ports de los open* de A2.8.
 // Nuevo respecto de A2.8: ImportPreviewSheet (vista previa antes de reemplazar datos).
@@ -80,10 +82,19 @@ function ComboSheet({ ctx }: { ctx: Ctx }) {
   );
 }
 
+function sheetOptions(ctx: Ctx, group: GroupId) {
+  const gym = ctx.session.programTitle?.startsWith('Gimnasio ') ||
+    [GYM_ID, THREE_ID].includes(ctx.data.plan.routineRevision ?? '');
+  if (gym && gymPool[group] && ctx.session.mode !== 'sinpeso') {
+    return gymChoices(group, ctx.session.date, ctx.data.sessions).map(id => ctx.allEx[id]).filter(Boolean);
+  }
+  return candidates(ctx.allEx, group, gym ? ctx.session.mode : 'mix', true);
+}
+
 function AddToGroupSheet({ ctx, group }: { ctx: Ctx; group: GroupId }) {
   const current = buildExerciseList(ctx.session, ctx.allEx, ctx.data.sessions).map((x) => x.id);
   const [chosenGroup, setChosenGroup] = useState(group);
-  const opts = candidates(ctx.allEx, chosenGroup, 'mix', true).filter((e) => !RETIRED_EXERCISES.has(e.id) && !current.includes(e.id));
+  const opts = sheetOptions(ctx, chosenGroup).filter((e) => !RETIRED_EXERCISES.has(e.id) && !current.includes(e.id));
 
   const add = (id: string) => {
     ctx.editExercise({ type: 'add', id });
@@ -117,7 +128,7 @@ function AddToGroupSheet({ ctx, group }: { ctx: Ctx; group: GroupId }) {
 function ReplaceSheet({ ctx, origId, group }: { ctx: Ctx; origId: string; group: GroupId }) {
   const [chosenGroup, setChosenGroup] = useState(group);
   const current = buildExerciseList(ctx.session, ctx.allEx, ctx.data.sessions).map((e) => e.id);
-  const opts = candidates(ctx.allEx, chosenGroup, 'mix', true).filter((e) => !RETIRED_EXERCISES.has(e.id) && e.id !== origId && !current.includes(e.id));
+  const opts = sheetOptions(ctx, chosenGroup).filter((e) => !RETIRED_EXERCISES.has(e.id) && e.id !== origId && !current.includes(e.id));
 
   const replace = (newId: string) => {
     ctx.editExercise({ type: 'replace', id: origId, replacement: newId });
@@ -130,6 +141,7 @@ function ReplaceSheet({ ctx, origId, group }: { ctx: Ctx; origId: string; group:
       <h3>Cambiar ejercicio</h3>
       <div className="sh-sub">El ejercicio elegido reemplaza al actual.</div>
       <div className="field"><label>Grupo del reemplazo</label><select value={chosenGroup} onChange={(e) => setChosenGroup(e.target.value as GroupId)}>{Object.entries(GROUPS).map(([id, g]) => <option key={id} value={id}>{g.label}</option>)}</select></div>
+      {!opts.length && <div className="empty">No hay más opciones en este grupo. Podés elegir otro.</div>}
       {opts.map((e) => (
         <div className="swap-item" key={e.id} onClick={() => replace(e.id)}>
           <div className="si-n">
