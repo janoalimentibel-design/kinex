@@ -1,6 +1,6 @@
 import type { AppData } from '../db/bootstrap';
 import { CATALOG } from '../data/exercises';
-import { activityGroups, completedIds } from './activity';
+import { activityGroups, completedIds, exerciseKey } from './activity';
 import type { Session } from '../db/schema';
 import { addDays, day, homeRoutineDay, protectedDay, reps } from './homeRoutine';
 import { isUntouchedAutomaticDraft } from './pendingCorePreferences';
@@ -135,20 +135,27 @@ export function gymSuggestion(s: Session, data: AppData, today: string): Session
   const all = { ...CATALOG, ...data.custom };
   const blocked = new Set(prior ? activityGroups(prior, all) : []);
   if (prior && prior.date >= today && !blocked.size) for (const g of prior.groups) blocked.add(g);
-  const done = new Set(prior ? completedIds(prior) : []);
-  const week = new Set(Object.values(data.sessions)
-    .filter(day => day.date >= three[0].date && day.date < s.date).flatMap(completedIds));
-  const allowed = (id: string) => !done.has(id) && !blocked.has(CATALOG[id].group);
+  const weekStart = addDays(s.date, -((new Date(`${s.date}T12:00:00`).getDay() + 6) % 7));
+  const previous = Object.values(data.sessions).filter(day => day.date >= weekStart && day.date < s.date);
+  const week = new Set(previous.flatMap(completedIds).map(id => exerciseKey(all[id], id)));
+  const trained = new Set(previous.flatMap(day => activityGroups(day, all)));
+  // A different catalog ID can describe the same exercise. Weekly exclusions
+  // apply to both aliases while leaving the original activity records intact.
+  const allowed = (id: string) => !week.has(exerciseKey(all[id], id)) && !blocked.has(CATALOG[id].group);
   const ranked = [slot, ...three.filter(d => d !== slot)];
-  const score = (d: typeof slot) => d.ids.filter(id => !allowed(id)).length * 100 +
-    d.ids.filter(id => week.has(id)).length * 2 + (d === slot ? 0 : 1);
-  ranked.sort((a,b) => score(a) - score(b));
+  const pending = (d: typeof slot) => d.ids.filter(id => allowed(id) && !trained.has(CATALOG[id].group)).length;
+  const availableCount = (d: typeof slot) => d.ids.filter(allowed).length;
+  const overdue = (d: typeof slot) => Number(d === slot && d.date < s.date && availableCount(d) > 0);
+  // Cover muscles still pending this week before returning to a nominal slot.
+  // If every group was trained, choose the fullest rested, unrepeated block.
+  ranked.sort((a,b) => overdue(b) - overdue(a) || pending(b) - pending(a) || availableCount(b) - availableCount(a) ||
+    Number(b === slot) - Number(a === slot));
   const ids: string[] = [];
   const groups = new Set<Session['groups'][number]>();
   for (const d of ranked) {
     for (const id of d.ids) {
       const group = CATALOG[id].group;
-      if (ids.length === 8 || !allowed(id) || (groups.size === 3 && !groups.has(group))) continue;
+      if (ids.length === 8 || ids.includes(id) || !allowed(id) || (groups.size === 3 && !groups.has(group))) continue;
       ids.push(id);
       groups.add(group);
     }

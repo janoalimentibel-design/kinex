@@ -1,5 +1,4 @@
-import { gymChoices, gymPool } from '../logic/gymSelection';
-import { GYM_ID, THREE_ID } from '../logic/gymRoutine';
+import { manualExerciseChoices } from '../logic/manualExerciseChoices';
 import { RETIRED_EXERCISES } from '../data/gym';
 // Todos los bottom-sheets de la app — ports de los open* de A2.8.
 // Nuevo respecto de A2.8: ImportPreviewSheet (vista previa antes de reemplazar datos).
@@ -7,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { COMBOS, FORMATS, GROUPS, PROGRESSIONS } from '../data/exercises';
 import type { ParsedBackup } from '../db/backup';
 import type { CustomExercise, Energy, GroupId, Level } from '../db/schema';
-import { buildExerciseList, candidates } from '../logic/session';
+import { buildExerciseList } from '../logic/session';
 import { completedIds, activityLog } from '../logic/activity';
 import { db } from '../db/instance';
 import type { SessionRevision } from '../db/database';
@@ -82,19 +81,10 @@ function ComboSheet({ ctx }: { ctx: Ctx }) {
   );
 }
 
-function sheetOptions(ctx: Ctx, group: GroupId) {
-  const gym = ctx.session.programTitle?.startsWith('Gimnasio ') ||
-    [GYM_ID, THREE_ID].includes(ctx.data.plan.routineRevision ?? '');
-  if (gym && gymPool[group] && ctx.session.mode !== 'sinpeso') {
-    return gymChoices(group, ctx.session.date, ctx.data.sessions).map(id => ctx.allEx[id]).filter(Boolean);
-  }
-  return candidates(ctx.allEx, group, gym ? ctx.session.mode : 'mix', true);
-}
-
 function AddToGroupSheet({ ctx, group }: { ctx: Ctx; group: GroupId }) {
   const current = buildExerciseList(ctx.session, ctx.allEx, ctx.data.sessions).map((x) => x.id);
   const [chosenGroup, setChosenGroup] = useState(group);
-  const opts = sheetOptions(ctx, chosenGroup).filter((e) => !RETIRED_EXERCISES.has(e.id) && !current.includes(e.id));
+  const opts = manualExerciseChoices(ctx.allEx, chosenGroup, current);
 
   const add = (id: string) => {
     ctx.editExercise({ type: 'add', id });
@@ -111,7 +101,7 @@ function AddToGroupSheet({ ctx, group }: { ctx: Ctx; group: GroupId }) {
           {Object.entries(GROUPS).map(([id, g]) => <option key={id} value={id}>{g.label}</option>)}
         </select>
       </div>
-      <div className="sh-sub">Incluye ejercicios avanzados para elegir manualmente.</div>
+      <div className="sh-sub">Todos los ejercicios del grupo disponibles en Biblioteca, con y sin peso, incluidos los avanzados.</div>
       {opts.length ? opts.map((e) => (
         <div className="swap-item" key={e.id} onClick={() => add(e.id)}>
           <div className="si-n">
@@ -120,7 +110,7 @@ function AddToGroupSheet({ ctx, group }: { ctx: Ctx; group: GroupId }) {
           </div>
           <div className="si-add">+ sumar</div>
         </div>
-      )) : <div className="empty">No hay más opciones en este modo.</div>}
+      )) : <div className="empty">Ya agregaste todos los ejercicios de este grupo. Podés elegir otro.</div>}
     </>
   );
 }
@@ -128,7 +118,7 @@ function AddToGroupSheet({ ctx, group }: { ctx: Ctx; group: GroupId }) {
 function ReplaceSheet({ ctx, origId, group }: { ctx: Ctx; origId: string; group: GroupId }) {
   const [chosenGroup, setChosenGroup] = useState(group);
   const current = buildExerciseList(ctx.session, ctx.allEx, ctx.data.sessions).map((e) => e.id);
-  const opts = sheetOptions(ctx, chosenGroup).filter((e) => !RETIRED_EXERCISES.has(e.id) && e.id !== origId && !current.includes(e.id));
+  const opts = manualExerciseChoices(ctx.allEx, chosenGroup, [...current, origId]);
 
   const replace = (newId: string) => {
     ctx.editExercise({ type: 'replace', id: origId, replacement: newId });
@@ -139,8 +129,8 @@ function ReplaceSheet({ ctx, origId, group }: { ctx: Ctx; origId: string; group:
     <>
       <div className="grip"></div>
       <h3>Cambiar ejercicio</h3>
-      <div className="sh-sub">El ejercicio elegido reemplaza al actual.</div>
-      <div className="field"><label>Grupo del reemplazo</label><select value={chosenGroup} onChange={(e) => setChosenGroup(e.target.value as GroupId)}>{Object.entries(GROUPS).map(([id, g]) => <option key={id} value={id}>{g.label}</option>)}</select></div>
+      <div className="sh-sub">El ejercicio elegido reemplaza al actual. Podés elegir entre todos los ejercicios del grupo en Biblioteca, con y sin peso, incluidos los avanzados.</div>
+      <div className="field"><label htmlFor="replace-group">Grupo del reemplazo</label><select id="replace-group" value={chosenGroup} onChange={(e) => setChosenGroup(e.target.value as GroupId)}>{Object.entries(GROUPS).map(([id, g]) => <option key={id} value={id}>{g.label}</option>)}</select></div>
       {!opts.length && <div className="empty">No hay más opciones en este grupo. Podés elegir otro.</div>}
       {opts.map((e) => (
         <div className="swap-item" key={e.id} onClick={() => replace(e.id)}>

@@ -1124,13 +1124,13 @@ export const REAL_IMAGES: Record<string, ExerciseImages> = {
     },
   },
   cable_pallof: {
-    thumb: './assets/exercises/cable-pallof/thumb.webp',
+    thumb: './assets/exercises/cable-pallof-v376/thumb.webp',
     phases: {
-      Inicio: './assets/exercises/cable-pallof/inicio.webp',
-      Medio: './assets/exercises/cable-pallof/medio.webp',
-      Final: './assets/exercises/cable-pallof/final.webp',
+      Inicio: './assets/exercises/cable-pallof-v376/inicio.webp',
+      Medio: './assets/exercises/cable-pallof-v376/medio.webp',
+      Final: './assets/exercises/cable-pallof-v376/final.webp',
     },
-    note: 'El recuadro muestra la vista desde arriba. La polea queda a un costado.',
+    note: 'La polea queda a un costado. Mantené pecho y cadera al frente mientras alejás las manos.',
     instructions: {
       Inicio: 'Manija al pecho, pies firmes y cable tenso.',
       Medio: 'Empujá al frente sin girar hacia la máquina.',
@@ -1138,13 +1138,13 @@ export const REAL_IMAGES: Record<string, ExerciseImages> = {
     },
   },
   cable_face_pull: {
-    thumb: './assets/exercises/cable-face-pull/thumb.webp',
+    thumb: './assets/exercises/cable-face-pull-v376/thumb.webp',
     phases: {
-      Inicio: './assets/exercises/cable-face-pull/inicio.webp',
-      Medio: './assets/exercises/cable-face-pull/medio.webp',
-      Final: './assets/exercises/cable-face-pull/final.webp',
+      Inicio: './assets/exercises/cable-face-pull-v376/inicio.webp',
+      Medio: './assets/exercises/cable-face-pull-v376/medio.webp',
+      Final: './assets/exercises/cable-face-pull-v376/final.webp',
     },
-    note: 'El recuadro muestra la vista de frente.',
+    note: 'Polea a la altura de la cara. Separá las puntas de la cuerda al acercarlas a las sienes.',
     instructions: {
       Inicio: 'Mirá a la polea con el cable tenso y una punta en cada mano.',
       Medio: 'Abrí los codos sin acercar los hombros a las orejas.',
@@ -1152,11 +1152,11 @@ export const REAL_IMAGES: Record<string, ExerciseImages> = {
     },
   },
   lying_leg_raise: {
-    thumb: './assets/exercises/lying-leg-raise/thumb.webp',
+    thumb: './assets/exercises/lying-leg-raise-v376/thumb.webp',
     phases: {
-      Inicio: './assets/exercises/lying-leg-raise/inicio.webp',
-      Medio: './assets/exercises/lying-leg-raise/medio.webp',
-      Final: './assets/exercises/lying-leg-raise/final.webp',
+      Inicio: './assets/exercises/lying-leg-raise-v376/inicio.webp',
+      Medio: './assets/exercises/lying-leg-raise-v376/medio.webp',
+      Final: './assets/exercises/lying-leg-raise-v376/final.webp',
     },
     note: 'Vista lateral. Las dos piernas se mueven juntas.',
     instructions: {

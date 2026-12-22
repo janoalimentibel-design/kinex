@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { CATALOG } from '../src/data/exercises';
+import { RETIRED_EXERCISES } from '../src/data/gym';
 
 const base = { date: '2026-10-01', groups: ['pecho', 'bicep'], mode: 'mix', format: 'base', extraTarget: 'auto', completed: {}, replacements: {}, extras: [], saved: false, metrics: null, programmed: ['pec_deck', 'incline_bench_press', 'dumbbell_curl', 'hammer_curl_db'] };
 async function seed(page: Page, session = base) {
@@ -129,3 +130,29 @@ test('replacement can change muscle without adding a fifth exercise and survives
   await expect(card(page, 'pec_deck')).toHaveCount(0);
   await expect(page.locator('#view-today .ex')).toHaveCount(4);
 });
+
+for (const mode of ['peso', 'sinpeso']) {
+  test(`manual replacement exposes every Library choice in the group regardless of ${mode} mode`, async ({ page }) => {
+    await seed(page, { ...base, mode });
+    await card(page, 'pec_deck').locator('.ex-head').click();
+    await card(page, 'pec_deck').getByRole('button', { name: 'Cambiar', exact: true }).click();
+    const visible = page.locator('.sheet .swap-item .nm');
+    const expected = Object.values(CATALOG)
+      .filter(exercise => exercise.group === 'pecho' && !RETIRED_EXERCISES.has(exercise.id) && !base.programmed.includes(exercise.id))
+      .map(exercise => exercise.name);
+    await expect(visible).toHaveCount(expected.length);
+    expect((await visible.allTextContents()).sort()).toEqual(expected.sort());
+    await page.locator('.sheet select').selectOption('core');
+    const allCore = Object.values(CATALOG).filter(exercise => exercise.group === 'core' && !RETIRED_EXERCISES.has(exercise.id));
+    await expect(visible).toHaveCount(allCore.length);
+    expect((await visible.allTextContents()).sort()).toEqual(allCore.map(exercise => exercise.name).sort());
+    const advanced = allCore.find(exercise => exercise.level === 'Avanzado')!;
+    await page.locator('.sheet .swap-item').filter({ has: page.getByText(advanced.name, { exact: true }) }).click();
+    await expect(card(page, 'pec_deck')).toHaveCount(0);
+    await expect(card(page, advanced.id)).toBeVisible();
+    await expect(page.locator('#view-today .ex')).toHaveCount(base.programmed.length);
+    await page.reload();
+    await expect(card(page, advanced.id)).toBeVisible();
+    await expect(page.locator('#view-today .ex')).toHaveCount(base.programmed.length);
+  });
+}
