@@ -25,7 +25,7 @@ function priorSessions(): Session[] {
 async function initialize(page: Page) {
   await page.clock.install({ time: new Date('2026-12-09T12:00:00') });
   await page.goto('/');
-  await expect(page.locator('.version')).toHaveText('v3.76');
+  await expect(page.locator('.version')).toHaveText('v3.77');
   const sessions = priorSessions();
   await page.evaluate(async ({ sessions, plan }) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {

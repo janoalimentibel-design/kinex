@@ -233,7 +233,7 @@ export default function App() {
           <div className="streak">
             <div className="n">{savedCount}</div>
             <div className="l">sesiones</div>
-            <div className="version">v3.76</div>
+            <div className="version">v3.77</div>
           </div>
         </div>
       </div>

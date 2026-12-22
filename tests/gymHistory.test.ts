@@ -108,3 +108,16 @@ test('missing Tuesday rolls its leg block to Wednesday without losing Monday rec
   expect(next.sessions[mon]).toBe(monday);
   expect(next.sessions['2026-12-24'].programTitle).toContain('Gimnasio C');
 });
+
+test('first Wednesday upgrade carries the earlier gym block that is still pending', () => {
+  const old = applyPublishedRoutine(empty, '2026-12-17');
+  const monday = { ...old.sessions['2026-12-18'], date: mon,
+    completed: { incline_bench_press: true, bench_leg_extension: true } };
+  const tuesday = { ...old.sessions['2026-12-19'], date: tue };
+  const next = applyPublishedRoutine({ ...old, sessions: { [mon]: monday, [tue]: tuesday } }, wed);
+  expect(next.sessions[wed].groups).toContain('pierna');
+  expect(next.sessions[wed].selectedExercises).not.toContain('bench_leg_extension');
+  expect(next.sessions[wed].selectedExercises).not.toContain('incline_bench_press');
+  expect(next.sessions[mon]).toBe(monday);
+  expect(next.sessions['2026-12-24'].programTitle).toContain('Gimnasio C');
+});

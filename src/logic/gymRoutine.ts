@@ -92,10 +92,17 @@ export function applyGymRoutine(data: AppData, today: string): AppData {
   const revision = data.plan.routineRevision;
   const nextWeek = revision === THREE_ID || today >= '2026-12-19';
   const id = nextWeek ? THREE_ID : GYM_ID;
-  // Opening the update on Tuesday must not install Monday as today's workout.
-  const templates = !nextWeek ? days : today <= three[2].date
-    ? three.filter(d => d.date >= today) : three;
   const installed = revision === id;
+  // An upgrade can first open after a missed gym visit. Carry its pending
+  // block into the new sequence instead of skipping straight to today's slot.
+  const carried = !installed && revision === GYM_ID ? Object.values(data.sessions).flatMap(s => {
+    const old = activeGymDay(s, GYM_ID);
+    return old && s.date < today && !protectedDay(s) ? [days.indexOf(old)] : [];
+  }) : [];
+  const carryFrom = carried.length ? Math.min(...carried) : -1;
+  // Start at today's slot unless an earlier gym block is still pending.
+  const templates = !nextWeek ? days : today <= three[2].date
+    ? three.filter((d, index) => d.date >= today || (carryFrom >= 0 && index >= carryFrom)) : three;
   if (!installed && (today < '2026-12-17' || today > '2026-12-27' || (data.plan.routineRevision ?? '').slice(0,10) >= id.slice(0,10))) return data;
   const sessions = { ...data.sessions };
   const pending = installed

@@ -72,6 +72,44 @@ test('Wednesday preview and next-day reopening contain legs and keep all Monday 
   await expect(page.locator('#view-today .ex .chk[aria-pressed=true]')).toHaveCount(mondayIds.length);
 });
 
+test('first Wednesday opening upgrades the old pending gym block to legs without changing Monday activity', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-23T12:00:00-03:00') });
+  await page.goto('/');
+  await expect(page.locator('.logo')).toBeVisible();
+  const old = applyPublishedRoutine({ sessions: {}, custom: {}, plan: createDefaultPlan(), profile: emptyTrainingProfile() }, '2026-12-17');
+  const recorded = { ...old.sessions['2026-12-18'], date: '2026-12-21', completed: monday.completed };
+  const pending = { ...old.sessions['2026-12-19'], date: '2026-12-22' };
+  await page.evaluate(async ({ plan, sessions }) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('kinex');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(['sessions', 'kv'], 'readwrite');
+      tx.objectStore('sessions').clear();
+      for (const session of sessions) tx.objectStore('sessions').put(session);
+      tx.objectStore('kv').put({ key: 'plan', value: plan });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }, { plan: old.plan, sessions: [recorded, pending] });
+  await page.reload();
+  await expect(page.getByLabel('Buscar día')).toHaveValue('2026-12-23');
+  await expect(page.locator('.dayhead .gtag').filter({ hasText: 'Piernas' })).toBeVisible();
+  const names = page.locator('#view-today .ex .nm');
+  await expect(names.first()).toBeVisible();
+  const proposed = await names.allTextContents();
+  expect(proposed.filter(name => Object.values(CATALOG).find(exercise => exercise.name === name)?.group === 'pierna').length).toBeGreaterThanOrEqual(4);
+  for (const id of mondayIds) expect(proposed).not.toContain(CATALOG[id].name);
+  expect((await readSessions(page)).find(session => session.date === recorded.date)).toEqual(recorded);
+  await page.reload();
+  await expect(page.getByLabel('Buscar día')).toHaveValue('2026-12-23');
+  await expect(names).toHaveText(proposed);
+  expect((await readSessions(page)).find(session => session.date === recorded.date)).toEqual(recorded);
+});
+
 test('the three corrected galleries load photographic phases and retain their detail after closing the zoom', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-23T12:00:00-03:00') });
   await page.goto('/');
